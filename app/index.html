@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flappy Kiro</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1d2733; display: flex; align-items: center; justify-content: center; }
+  canvas { border: 4px solid #3b4d61; image-rendering: pixelated; max-width: 100%; max-height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game" width="800" height="650"></canvas>
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const W = 800, H = 600, BAR = 50;           // play area is W x H, score bar below
+
+  const GRAVITY = 0.4, FLAP = -7.2, SPEED = 2.6;
+  const PIPE_W = 56, GAP = 170, PIPE_EVERY = 230, CAP_H = 20, CAP_X = 6;
+  const GHOST_W = 44, GHOST_H = Math.round(44 * 1567 / 1290);
+  const GHOST_X = 200;
+
+  const ghostImg = new Image(); ghostImg.src = 'assets/ghosty.png';
+  const jumpSnd = new Audio('assets/jump.wav');
+  const overSnd = new Audio('assets/game_over.wav');
+  const play = a => { try { a.currentTime = 0; a.play().catch(() => {}); } catch (e) {} };
+
+  let state = 'ready';                        // ready | playing | over
+  let ghost, pipes, clouds, score, distance;
+  let high = parseInt(localStorage.getItem('flappyKiroHigh') || '0', 10);
+
+  function makeClouds() {
+    return Array.from({ length: 6 }, () => ({
+      x: Math.random() * W, y: 30 + Math.random() * 400,
+      w: 60 + Math.random() * 40, h: 36 + Math.random() * 14,
+      v: 0.2 + Math.random() * 0.3,
+    }));
+  }
+
+  function reset() {
+    ghost = { y: H / 2 - GHOST_H / 2, vy: 0 };
+    pipes = [];
+    score = 0;
+    distance = PIPE_EVERY - 120;              // first pipe appears soon
+    state = 'ready';
+  }
+
+  function addPipe() {
+    const margin = 70;
+    const top = margin + Math.random() * (H - GAP - margin * 2);
+    pipes.push({ x: W, top, scored: false });
+  }
+
+  function flap() {
+    if (state === 'over') { reset(); return; }
+    if (state === 'ready') state = 'playing';
+    ghost.vy = FLAP;
+    play(jumpSnd);
+  }
+
+  function die() {
+    state = 'over';
+    play(overSnd);
+    if (score > high) { high = score; localStorage.setItem('flappyKiroHigh', String(high)); }
+  }
+
+  function update(dt) {
+    clouds.forEach(c => { c.x -= c.v * dt; if (c.x + c.w < 0) { c.x = W + 20; c.y = 30 + Math.random() * 400; } });
+    if (state === 'ready') {
+      ghost.y = H / 2 - GHOST_H / 2 + Math.sin(performance.now() / 250) * 8;
+      return;
+    }
+    if (state !== 'playing') return;
+
+    ghost.vy += GRAVITY * dt;
+    ghost.y += ghost.vy * dt;
+    if (ghost.y < 0) { ghost.y = 0; ghost.vy = 0; }
+
+    distance += SPEED * dt;
+    if (distance >= PIPE_EVERY) { distance -= PIPE_EVERY; addPipe(); }
+    pipes.forEach(p => p.x -= SPEED * dt);
+    pipes = pipes.filter(p => p.x + PIPE_W + CAP_X > 0);
+
+    // slightly smaller hitbox than the sprite
+    const gx = GHOST_X + 6, gy = ghost.y + 6, gw = GHOST_W - 12, gh = GHOST_H - 12;
+    for (const p of pipes) {
+      const px = p.x - CAP_X, pw = PIPE_W + CAP_X * 2;
+      if (gx < px + pw && gx + gw > px && (gy < p.top || gy + gh > p.top + GAP)) { die(); return; }
+      if (!p.scored && p.x + PIPE_W < GHOST_X) { p.scored = true; score++; }
+    }
+    if (ghost.y + GHOST_H >= H) { ghost.y = H - GHOST_H; die(); }
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawPipe(x, y, h, capAtBottom) {
+    if (h <= 0) return;
+    ctx.fillStyle = '#2e8b2e'; ctx.fillRect(x, y, PIPE_W, h);
+    ctx.fillStyle = '#3aa03a'; ctx.fillRect(x + 8, y, 10, h);
+    ctx.strokeStyle = '#1b5e1b'; ctx.lineWidth = 2; ctx.strokeRect(x, y, PIPE_W, h);
+    const cy = capAtBottom ? y + h - CAP_H : y;
+    ctx.fillStyle = '#1f7a1f'; ctx.fillRect(x - CAP_X, cy, PIPE_W + CAP_X * 2, CAP_H);
+    ctx.strokeRect(x - CAP_X, cy, PIPE_W + CAP_X * 2, CAP_H);
+  }
+
+  function centerText(text, y, size, color) {
+    ctx.font = `bold ${size}px "Courier New", monospace`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 5; ctx.strokeStyle = '#1d2733';
+    ctx.strokeText(text, W / 2, y);
+    ctx.fillStyle = color; ctx.fillText(text, W / 2, y);
+  }
+
+  function draw() {
+    ctx.fillStyle = '#87ceeb'; ctx.fillRect(0, 0, W, H);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    clouds.forEach(c => { roundRect(c.x, c.y, c.w, c.h, 10); ctx.fill(); });
+
+    pipes.forEach(p => {
+      drawPipe(p.x, 0, p.top, true);
+      drawPipe(p.x, p.top + GAP, H - p.top - GAP, false);
+    });
+
+    if (ghostImg.complete) ctx.drawImage(ghostImg, GHOST_X, ghost.y, GHOST_W, GHOST_H);
+
+    // score bar
+    ctx.fillStyle = '#2f3f50'; ctx.fillRect(0, H, W, BAR);
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 22px "Courier New", monospace'; ctx.textAlign = 'center';
+    ctx.fillText(`Score: ${score} | High: ${high}`, W / 2, H + 33);
+
+    if (state === 'ready') {
+      centerText('FLAPPY KIRO', 230, 52, '#fff');
+      centerText('Press SPACE or click to flap', 280, 22, '#fff');
+    } else if (state === 'over') {
+      centerText('GAME OVER', 260, 56, '#ff6b6b');
+      centerText('Press SPACE or click to restart', 310, 22, '#fff');
+    }
+  }
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - last) / 16.667, 3);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) flap(); }
+  });
+  canvas.addEventListener('mousedown', flap);
+
+  clouds = makeClouds();
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

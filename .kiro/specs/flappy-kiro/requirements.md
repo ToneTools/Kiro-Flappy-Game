@@ -1,0 +1,79 @@
+# Requirements Document
+
+## Introduction
+
+Flappy Kiro is a retro, browser-based endless scroller. The player guides a Christmas character (the Ghosty sprite) through gaps in scrolling pipes. The look follows the reference screenshot: a sky-blue play area with clouds, green pipes, and a score bar below the play area. Passing a pipe pair scores a point. Colliding with a pipe makes a funny sound. Colliding with the ground ends the game. 
+
+## Glossary
+
+- **Game**: The Flappy Kiro browser application served from `app/index.html`.
+- **Character**: The Ghosty sprite controlled by the player.
+- **Velocity**: The Character's vertical speed and direction, in play-area units per second.
+- **Pipe**: A green obstacle pair with a gap the Character must pass through.
+- **Particle**: A small snowflake or sparkle that fades out after being emitted.
+- **Score_Bar**: The strip below the play area showing the current score and the high score.
+
+## Requirements
+
+### Requirement 1: Flight and Pipes
+
+**User Story:** As a player, I want to make the Character flap through an endless stream of pipes, so that I can steer it and keep playing as long as I survive.
+
+#### Acceptance Criteria
+
+1. WHEN the player presses the space key or clicks the canvas, THE Game SHALL set the Character's Velocity to a fixed upward ascent velocity.
+2. WHILE a round is in progress, THE Game SHALL apply a constant downward gravity acceleration to the Character's Velocity on every physics update.
+3. WHEN the Character flaps, THE Game SHALL play the jump sound.
+4. WHILE a round is in progress, THE Game SHALL emit a trail of snowflake or sparkle particles behind the Character.
+5. WHILE a round is in progress, THE Game SHALL scroll Pipes from right to left.
+6. WHILE a round is in progress, THE Game SHALL spawn new Pipes with gaps at varying heights, each gap height being strictly greater than 0.
+7. WHILE a round is in progress, THE Game SHALL limit the Character's downward Velocity to a terminal velocity.
+8. WHILE a round is in progress, THE Game SHALL carry the Character's Velocity over between physics updates, changing it only through gravity and flaps.
+9. WHILE a round is in progress, THE Game SHALL advance physics in fixed timesteps and render the Character at a position interpolated between the last two physics steps, so that motion is independent of display frame rate.
+
+### Requirement 2: Collisions
+
+**User Story:** As a player, I want collisions to end the round, so that the game has a challenge.
+
+#### Acceptance Criteria
+
+1. IF the Character touches a Pipe, THEN THE Game SHALL end the round.
+2. IF the Character touches the ground, THEN THE Game SHALL end the round.
+3. WHEN the Character collides with a Pipe or the ground, THE Game SHALL play the hit sound.
+4. WHEN the Character collides with a Pipe or the ground, THE Game SHALL shake the screen briefly.
+5. WHEN the hit sound finishes playing, THE Game SHALL play the game over sound and show the game over message.
+
+### Requirement 3: Scoring
+
+**User Story:** As a player, I want to see my score, so that I can track and beat my best run.
+
+#### Acceptance Criteria
+
+1. WHEN the Character passes a Pipe, THE Game SHALL increase the score by one.
+2. WHEN the score increases, THE Game SHALL play the score sound.
+3. WHEN the score increases, THE Game SHALL show a "+1" pop-up near the Character and flash the Score_Bar.
+4. THE Score_Bar SHALL display the current score and the high score.
+5. WHEN a round ends with a score above the high score, THE Game SHALL save the new high score in the browser.
+
+### Requirement 4: Start and Restart
+
+**User Story:** As a player, I want to start and restart easily, so that I can jump into a new round quickly.
+
+#### Acceptance Criteria
+
+1. WHEN the page loads, THE Game SHALL show a start screen with instructions.
+2. WHEN the game over screen appears, THE Game SHALL ignore restart input for a short delay.
+3. WHEN the player presses the space key or clicks the canvas on the game over screen after the delay has elapsed, THE Game SHALL start a new round.
+4. WHEN a round starts, THE Game SHALL start playing the background music, so that music begins only after player input.
+5. WHEN a round ends, THE Game SHALL stop the background music.
+
+### Requirement 5: Retro Look
+
+**User Story:** As a player, I want a retro look, so that the game feels like a classic arcade game.
+
+#### Acceptance Criteria
+
+1. THE Game SHALL render the Ghosty sprite as the Character over a sky background.
+2. THE Game SHALL render snowy, Christmas-themed clouds in the sky background.
+3. WHILE the Game is running, THE Game SHALL move each cloud at a distinct speed that differs from every other cloud's speed, so that clouds appear to sit at different distances.
+4. THE Game SHALL render Pipes in green with capped ends, in a retro pixel style.
