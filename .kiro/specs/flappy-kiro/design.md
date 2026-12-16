@@ -2,67 +2,154 @@
 
 ## Overview
 
-Flappy Kiro is a single-page, canvas-based browser game. All code lives in `app/index.html` (inline CSS and JavaScript, no build step, no dependencies). Assets are loaded with relative paths from `app/assets/` (`ghosty.png`, `jump.wav`, `game_over.wav`, and the new `hit.wav`, `score.wav`, and `music.wav`) so the game works when served under `/app/` on port 8081.
+Flappy Kiro is a single-page, canvas-based browser game. All code lives in `app/index.html` (inline CSS and JavaScript, no build step, no dependencies). Assets load with relative paths from `app/assets/`, so the game works when served under `/app/` on port 8081.
 
-Serve with: `ln -sfn . app && python3 -m http.server 8081`, run from the `app/` folder.
+Assets:
 
-Tuning values are chosen during implementation as named constants at the top of the script: `GRAVITY` (constant downward acceleration), `FLAP_VELOCITY` (fixed upward velocity set on a flap), `TERMINAL_VELOCITY` (maximum downward velocity), `TIMESTEP` (fixed physics step duration), plus scroll speed, gap size, and pipe spacing.
+- Existing: `ghosty.png`, `jump.wav`, `game_over.wav`.
+- New, not yet in the repo and must be added: `hit.wav`, `score.wav`, `music.wav`.
+
+Serve from the `app/` folder with: `ln -sfn . app && python3 -m http.server 8081`
+
+All constraints and parameters live in one central `CONFIG` object, defined at the top of the script and frozen with `Object.freeze` (nested groups too). No other code contains literal tuning values. Values are chosen during implementation. Groups:
+
+- `CONFIG.physics`: `GRAVITY`, `FLAP_VELOCITY`, `TERMINAL_VELOCITY`, `TIMESTEP`, `MAX_FRAME_TIME` (accumulator cap)
+- `CONFIG.pipes`: `BASE_SPEED`, `SPEED_PER_POINT`, `MAX_SPEED`, `GAP_SIZE`, `GAP_MIN_TOP`, `GAP_MAX_TOP`, `SPACING`, `WIDTH`
+- `CONFIG.ghost`: `X`, `WIDTH`, `HEIGHT`, `HITBOX_RADIUS` (radius of the Hit_Circle)
+- `CONFIG.timing`: `RESTART_DELAY`, `INPUT_BUFFER_WINDOW`, `SHAKE_DURATION`, `SHAKE_MAGNITUDE`, `FLASH_DURATION`, `POPUP_LIFE`, `PARTICLE_LIFE`
+- `CONFIG.world`: `CANVAS_WIDTH`, `CANVAS_HEIGHT`, `GROUND_HEIGHT`, `SCORE_BAR_HEIGHT`, `CLOUD_COUNT`, `SNOWFLAKE_COUNT`, `DUSK_SCORE` (score at which the sky is fully dusk)
+- `CONFIG.audio`: `MUSIC_VOLUME`, `SFX_VOLUME`
+- `CONFIG.storage`: `HIGH_SCORE_KEY` (`flappyKiroHigh`)
+- `CONFIG.colors`: sky, pipe, snow, and Score_Bar colors
+- `CONFIG.text`: start instructions and the festive game over lines
 
 ## Architecture
 
-A single game loop driven by `requestAnimationFrame` uses a fixed-timestep accumulator. Each frame, the elapsed time is added to an `accumulator` (capped so a long pause cannot trigger a burst of steps). While `accumulator >= TIMESTEP`, the loop calls `update()` once and subtracts `TIMESTEP`. The loop then calls `draw(alpha)` with `alpha = accumulator / TIMESTEP`. A small state machine controls behavior.
+One game loop runs on `requestAnimationFrame` with a fixed-timestep accumulator (Req 1.9). Each frame adds the elapsed time to `accumulator`, capped so a long pause cannot cause a burst of steps. While `accumulator >= TIMESTEP`, the loop calls `update()` and subtracts `TIMESTEP`. It then calls `draw(alpha)` with `alpha = accumulator / TIMESTEP`.
+
+A three-state machine controls behavior:
 
 ```mermaid
 stateDiagram-v2
     [*] --> Ready: page load
     Ready --> Playing: space / click
     Playing --> Over: hits pipe or ground
-    Over --> Ready: space / click
+    Over --> Ready: space / click after restart delay
 ```
 
 ## Components and Interfaces
 
-All components are functions and plain objects inside one script scope.
+All components are functions and plain objects in one script scope.
 
 - **Input**: `keydown` (space) and `mousedown` on the canvas both call `flap()`.
-- **flap()**: In `Ready`, starts the round and starts the looping music (this runs inside a player input handler, so browser autoplay rules allow it). In `Playing`, sets `ghost.vy = -FLAP_VELOCITY` (replacing, not adding to, the current velocity) and plays the jump sound. In `Over`, resets to `Ready`, but only after a short restart delay has passed since `die()`; earlier input is ignored.
-- **update()**: Runs once per fixed `TIMESTEP`. It first stores `ghost.prevY = ghost.y`. It then applies gravity (`vy += GRAVITY * TIMESTEP`), clamps `vy` to `TERMINAL_VELOCITY`, and integrates position (`y += vy * TIMESTEP`). `vy` is never reset between steps, so momentum carries over and changes only through gravity and flaps. It also scrolls Pipes left, spawns Pipes with a random gap height (the gap size is always greater than 0, so a passable gap always exists), moves each cloud at a distinct speed that differs from every other cloud's speed (slower clouds look farther away) and wraps it around, checks collisions, and increments the score when a Pipe is passed. On a score it plays `score.wav`, adds a floating "+1" pop-up near the Character, and starts a short Score_Bar flash. While playing it emits trail particles behind the Character, and it ages and removes particles and pop-ups.
-- **die()**: Sets state to `Over`, stops the music, starts a brief screen shake, and plays the hit sound (`app/assets/hit.wav`). When the hit sound ends, it plays the game over sound and shows the game over message. It also saves the high score to `localStorage` if beaten.
-- **draw(alpha)**: Draws the Ghosty sprite at `prevY + (y - prevY) * alpha`, so motion is smooth and independent of display frame rate. Renders the sky, snowy Christmas-themed clouds (white and snow-capped, with festive touches such as a red and green tint or small ornaments; smaller clouds are the slower ones), Pipes (green with capped ends), the trail particles, the Ghosty sprite, the "+1" pop-ups, the Score_Bar below the play area (highlighted during a flash), and the start or game over text for the current state. While a shake is active, `draw()` offsets the play area by a small random amount that fades to zero.
+- **flap()**, by state:
+  - `Ready`: starts the round and starts the looping music. This runs inside a player input handler, so autoplay rules allow it (Req 4.4).
+  - Any state: a press that is not yet valid (during the restart delay) is remembered as `bufferedAt`. When the restart delay ends within the input buffer window of that press, the press is applied once (Req 6.2).
+  - `Playing`: sets `ghost.vy = -FLAP_VELOCITY`, replacing the current velocity rather than adding to it, and plays the jump sound (Req 1.1, 1.3).
+  - `Over`: ignored until the restart delay since `die()` has elapsed (Req 4.2). After that, it resets all round data and returns to `Ready` (Req 4.3).
+- **update()**: runs once per fixed `TIMESTEP`, only while `Playing` for gameplay logic.
+  - Physics: stores `ghost.prevY = ghost.y`, applies gravity (`vy += CONFIG.physics.GRAVITY * TIMESTEP`), clamps `vy` to `TERMINAL_VELOCITY`, then integrates `y += vy * TIMESTEP`. `vy` is never reset between steps, so it changes only through gravity and flaps (Req 1.2, 1.7, 1.8).
+  - Pipes: scrolls them left at `speed = min(MAX_SPEED, BASE_SPEED + SPEED_PER_POINT * score)` (Req 6.1), and spawns new ones with a random gap height, with gap size always greater than 0 (Req 1.5, 1.6).
+  - Collisions: see Collision Detection below. A Wall or ground hit calls `die()`; a ceiling hit clamps (Req 2.1 to 2.4).
+  - Scoring: when a pipe is passed, increments `score`, plays `score.wav`, adds a "+1" pop-up near the Character, and starts a Score_Bar flash (Req 3.1 to 3.3).
+  - Particles: emits trail particles behind the Character, and ages and removes particles and pop-ups (Req 1.4).
+- **Clouds**: updated every step in all states. Each cloud moves at its own speed, and no two clouds share a speed. They wrap around at the left edge (Req 5.3).
+- **M key**: toggles `muted`. Muting pauses the music and makes `play()` do nothing. Unmuting while `Playing` resumes the music (Req 6.4).
+- **die()**:
+  1. Sets state to `Over` and records the time for the restart delay.
+  2. Stops the music (Req 4.5).
+  3. Starts a brief screen shake (Req 2.4).
+  4. Plays `hit.wav` (Req 2.3). Its `ended` event plays `game_over.wav` and shows the game over message with a score-based festive line, or "New high score!" (Req 2.5, 6.3).
+  5. Saves the high score to `localStorage` if the score beat it (Req 3.5).
+- **draw(alpha)**:
+  - Draws the Ghosty sprite at `prevY + (y - prevY) * alpha` (Req 1.9, 5.1).
+  - Renders the sky, blending from day blue to dusk with stars as `score` rises (Req 5.1), the snowy Christmas-themed clouds (white and snow-capped, with small ornaments; smaller clouds are the slower ones), and falling snow across the play area (Req 5.2).
+  - Renders red and white candy-cane pipes with capped ends in a retro pixel style (Req 5.4).
+  - Draws a Santa hat shape over the top of the Ghosty sprite (Req 5.1).
+  - Renders trail particles and "+1" pop-ups.
+  - Renders the Score_Bar below the play area, showing the score, high score, and sound state, highlighted during a flash (Req 3.3, 3.4, 6.4).
+  - Renders the start screen instructions in `Ready` (Req 4.1) and the game over message in `Over`.
+  - While a shake is active, offsets the play area by a small random amount that fades to zero.
+
+## Collision Detection
+
+All tests use the state after the physics step, in play-area coordinates (y grows downward).
+
+- **Hit_Circle**: center `cx = GHOST_X + WIDTH / 2`, `cy = ghost.y + HEIGHT / 2`, radius `r = CONFIG.ghost.HITBOX_RADIUS`. It is smaller than half the sprite so the transparent edges and the hat do not cause unfair hits. `GHOST_X` is fixed, so only `cy` changes.
+- **Wall rectangles**: each Pipe produces two axis-aligned rectangles `{ x, y, w, h }`, each including its cap and cap overhang:
+  - Upper Wall: `x = pipe.x - CAP_OVERHANG`, `y = CEILING_Y`, `w = WIDTH + 2 * CAP_OVERHANG`, `h = pipe.top`.
+  - Lower Wall: same `x` and `w`, `y = pipe.top + GAP_SIZE`, `h = FLOOR - y`.
+- **Circle vs rectangle**: clamp the circle center to the rectangle to get the closest point, `qx = clamp(cx, x, x + w)` and `qy = clamp(cy, y, y + h)`. They overlap when `(cx - qx)^2 + (cy - qy)^2 < r^2`. This compares squared distances, so it needs no square root, and it handles the rectangle corners correctly. A center inside the rectangle gives distance 0 and counts as a hit.
+- **Broad phase**: skip any Pipe whose horizontal range `[x, x + w]` is farther than `r` from `cx`, so only nearby Pipes get the exact test.
+- **Ground**: hit when `cy + r >= FLOOR`. The Character is placed at `FLOOR - r` (center) before `die()` so it rests on the ground.
+- **Ceiling**: when `cy - r < CEILING_Y`, set `cy = CEILING_Y + r` and `vy = 0`. The round continues. This keeps the existing behavior; the round does not end at the ceiling.
+- **Order per update**: physics, then ceiling clamp, then Wall tests, then ground test, so a ground hit placed at rest cannot be mistaken for a Wall hit.
 
 ## Data Models
+
+- `CONFIG`: the frozen, read-only configuration object described in the Overview. It is not game state and is never modified at runtime.
 
 - `state`: `'ready' | 'playing' | 'over'`
 - `ghost`: `{ y, prevY, vy }` (x is fixed; `prevY` is the position at the previous physics step, used for interpolation)
 - `accumulator`: unspent frame time in seconds, carried between frames
 - `pipes`: array of `{ x, top, scored }`; the gap starts at `top`
-- `clouds`: array of `{ x, y, w, h, speed }`; each cloud has a distinct `speed` that no other cloud shares
-- `particles`: array of `{ x, y, vx, vy, life }`; Christmas-themed snowflakes or sparkles
+- `clouds`: array of `{ x, y, w, h, speed }`; every `speed` is distinct
+- `snow`: array of `{ x, y, vy, drift }` for the falling snow, wrapping at the bottom
+- `muted`: boolean, whether sound is off
+- `bufferedAt`: time of the last press that was not yet valid
+- `particles`: array of `{ x, y, vx, vy, life }`; snowflakes or sparkles
 - `popups`: array of `{ x, y, life }` for the "+1" indicators
-- `shake`: remaining shake time; `flash`: remaining Score_Bar flash time
-- `score`: number for the current round
-- `high`: number, persisted in `localStorage` under the key `flappyKiroHigh`
+- `shake`, `flash`: remaining effect time
+- `overAt`: time of the last `die()`, used for the restart delay
+- `score`: current round score
+- `high`: high score, persisted in `localStorage` under `flappyKiroHigh`
+
+## Correctness Properties
+
+A property is a statement that should hold for every valid run of the game. These are checked by the manual verification below, not by automated tests.
+
+1. For any flap while `Playing`, `ghost.vy` equals `-FLAP_VELOCITY` immediately afterward, regardless of the prior velocity (Req 1.1).
+2. For any physics step, `vy` never exceeds `TERMINAL_VELOCITY` downward, and without a flap it changes only by gravity (Req 1.2, 1.7, 1.8).
+3. For any spawned pipe, the gap size is greater than 0 (Req 1.6).
+4. For any frame, rendered motion depends on elapsed time, not on frame rate, because physics advances in `TIMESTEP` units (Req 1.9).
+5. For any pipe or ground contact while `Playing`, the state becomes `Over` and the music stops (Req 2.1, 2.2, 4.5).
+6. For any pipe passed, `score` increases by exactly one, once (Req 3.1).
+7. For any round that ends with `score` above `high`, `high` is saved to `localStorage` (Req 3.5).
+8. For any input in `Over` before the restart delay has elapsed, the state does not change (Req 4.2).
+9. For any two clouds, their speeds differ (Req 5.3).
+10. For any score, the pipe scroll speed is at least the base speed and at most `MAX_SPEED` (Req 6.1).
+11. For any press during the restart delay, at most one restart occurs, and only if it falls within the input buffer window (Req 6.2).
+12. For any time while `muted` is true, no sound plays (Req 6.4).
+13. For any Hit_Circle and Wall rectangle, a hit is reported exactly when the closest point on the rectangle is closer than `r` to the circle center (Req 2.1, 2.2).
+14. For any position where `cy + r >= FLOOR`, the round ends (Req 2.3).
+15. For any position where `cy - r < CEILING_Y`, the Character is held at the ceiling with `vy = 0` and the round does not end (Req 2.4).
+16. For any tuning value, the game reads it from `CONFIG`, and `CONFIG` is never modified at runtime.
 
 ## Error Handling
 
-Asset and audio failure handling is out of scope. `app/assets/hit.wav`, `score.wav`, and `music.wav` do not exist yet and must be added. Audio `play()` promise rejections (for example, browser autoplay rules) are caught and ignored so the game keeps running.
+Asset and audio failure handling is out of scope. Audio `play()` promise rejections (for example, from autoplay rules) are caught and ignored so the game keeps running.
 
 ## Testing Strategy
 
-Property-based testing does not apply. The game is canvas rendering, input handling, and side effects (sound, local storage), with no pure logic that has meaningful universal properties.
+Automated property-based tests are not planned. The game is mostly canvas rendering, input handling, and side effects (sound, local storage), and the workshop marks tests as optional. The Correctness Properties above are verified manually.
 
 Verification is manual in the browser at `/app/` on port 8081:
 
-- The start screen shows instructions; space or click starts the round (Req 4.1).
-- Flapping moves the Character up and plays the jump sound; it falls when idle; a particle trail follows the Character (Req 1.1 to 1.4).
+- The start screen shows instructions, and space or click starts the round with music (Req 4.1, 4.4).
+- Each flap launches the Character upward at the same speed, even mid-fall, and plays the jump sound (Req 1.1, 1.3).
+- Idle falling accelerates, then stops accelerating at terminal velocity, along a smooth arc (Req 1.2, 1.7, 1.8).
+- A trail of particles follows the Character (Req 1.4).
 - Pipes scroll left with varying gap heights (Req 1.5, 1.6).
-- Every flap launches the Character at the same upward speed, even mid-fall or mid-rise (Req 1.1).
-- A long fall stops accelerating once it reaches terminal velocity (Req 1.7).
-- The Character's rise and fall follow a smooth arc with no per-frame resets (Req 1.2, 1.8).
-- Motion looks the same at different display refresh rates, or with the browser throttled (Req 1.9).
-- Hitting a pipe or the ground ends the round, plays the hit sound, then the game over sound and message, with a brief screen shake (Req 2).
-- Score rises when a Pipe is passed, with the score sound, a "+1" pop-up, and a Score_Bar flash; the high score persists across page reloads (Req 3).
-- Space or click on the game over screen is ignored briefly, then starts a new round (Req 4.2, 4.3). Music starts with the round and stops on game over (Req 4.4, 4.5).
-- The look matches the sky, snowy Christmas-themed clouds moving at different speeds, green capped pipes, and Ghosty sprite (Req 5).
-
-The workshop marks tests as optional, so no automated tests are planned.
+- Motion looks the same at different refresh rates or with the browser throttled (Req 1.9).
+- A near miss at a Wall corner survives when the sprite's corner would overlap but the circle does not; a graze inside the circle ends the round (Req 2.1, 2.2).
+- Flying into the ceiling holds the Character there without ending the round (Req 2.4).
+- Hitting a pipe or the ground ends the round with a shake, the hit sound, then the game over sound and message, and the music stops (Req 2.1 to 2.7, 4.5).
+- Passing a pipe raises the score with the score sound, a "+1" pop-up, and a Score_Bar flash (Req 3.1 to 3.3).
+- The Score_Bar shows the score and high score, and the high score survives a page reload (Req 3.4, 3.5).
+- Input on the game over screen is ignored briefly, then starts a new round (Req 4.2, 4.3).
+- The Ghosty sprite wears a Santa hat, the sky darkens to starry dusk as the score rises, snow falls, clouds move at different speeds, and pipes are red and white candy canes with caps (Req 5.1 to 5.4).
+- Pipes scroll faster as the score rises, up to a limit (Req 6.1).
+- A press just before the restart delay ends still restarts the game (Req 6.2).
+- The game over screen shows a festive line, or "New high score!" (Req 6.3).
+- Pressing M silences and restores all sound, and the Score_Bar shows the state (Req 6.4).
+- Music: the first flap on a fresh page load starts the music. If the browser blocks it, the next flap retries (Req 4.4).

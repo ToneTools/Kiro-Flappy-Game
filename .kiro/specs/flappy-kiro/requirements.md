@@ -9,7 +9,9 @@ Flappy Kiro is a retro, browser-based endless scroller. The player guides a Chri
 - **Game**: The Flappy Kiro browser application served from `app/index.html`.
 - **Character**: The Ghosty sprite controlled by the player.
 - **Velocity**: The Character's vertical speed and direction, in play-area units per second.
-- **Pipe**: A green obstacle pair with a gap the Character must pass through.
+- **Hit_Circle**: The circle centered on the Character's sprite that is used for all collision tests.
+- **Wall**: One rectangular half of a Pipe (the upper or lower part, including its cap) on either side of the gap.
+- **Pipe**: A candy-cane obstacle pair with a gap the Character must pass through.
 - **Particle**: A small snowflake or sparkle that fades out after being emitted.
 - **Score_Bar**: The strip below the play area showing the current score and the high score.
 
@@ -37,11 +39,13 @@ Flappy Kiro is a retro, browser-based endless scroller. The player guides a Chri
 
 #### Acceptance Criteria
 
-1. IF the Character touches a Pipe, THEN THE Game SHALL end the round.
-2. IF the Character touches the ground, THEN THE Game SHALL end the round.
-3. WHEN the Character collides with a Pipe or the ground, THE Game SHALL play the hit sound.
-4. WHEN the Character collides with a Pipe or the ground, THE Game SHALL shake the screen briefly.
-5. WHEN the hit sound finishes playing, THE Game SHALL play the game over sound and show the game over message.
+1. THE Game SHALL test collisions using the Hit_Circle for the Character and axis-aligned rectangles for each Wall.
+2. IF the Hit_Circle overlaps a Wall rectangle, THEN THE Game SHALL end the round.
+3. IF the Hit_Circle reaches the ground, THEN THE Game SHALL end the round.
+4. IF the Hit_Circle reaches the ceiling, THEN THE Game SHALL stop the Character at the ceiling and set its Velocity to zero, without ending the round.
+5. WHEN the Character collides with a Wall or the ground, THE Game SHALL play the hit sound.
+6. WHEN the Character collides with a Wall or the ground, THE Game SHALL shake the screen briefly.
+7. WHEN the hit sound finishes playing, THE Game SHALL play the game over sound and show the game over message.
 
 ### Requirement 3: Scoring
 
@@ -67,13 +71,18 @@ Flappy Kiro is a retro, browser-based endless scroller. The player guides a Chri
 4. WHEN a round starts, THE Game SHALL start playing the background music, so that music begins only after player input.
 5. WHEN a round ends, THE Game SHALL stop the background music.
 
-### Requirement 5: Retro Look
-
-**User Story:** As a player, I want a retro look, so that the game feels like a classic arcade game.
-
+### Requirement 5: Retro Christmas Look
+**User Story:** As a player, I want a retro Christmas look, so that the game feels like a festive arcade game.
 #### Acceptance Criteria
-
-1. THE Game SHALL render the Ghosty sprite as the Character over a sky background.
-2. THE Game SHALL render snowy, Christmas-themed clouds in the sky background.
+1. THE Game SHALL render the Ghosty sprite wearing a Santa hat as the Character over a sky background that shifts from day toward a starry dusk as the score rises.
+2. THE Game SHALL render snowy, Christmas-themed clouds and falling snow across the play area.
 3. WHILE the Game is running, THE Game SHALL move each cloud at a distinct speed that differs from every other cloud's speed, so that clouds appear to sit at different distances.
-4. THE Game SHALL render Pipes in green with capped ends, in a retro pixel style.
+4. THE Game SHALL render Pipes as red and white candy canes with capped ends, in a retro pixel style.
+
+### Requirement 6: Feel and Controls
+**User Story:** As a player, I want fair, rewarding controls, so that the game stays fun and replayable.
+#### Acceptance Criteria
+1. WHILE a round is in progress, THE Game SHALL gradually increase the Pipe scroll speed as the score rises.
+2. WHEN the player presses flap shortly before a round can start or restart, THE Game SHALL act on that press once it becomes valid.
+3. WHEN the game over screen appears, THE Game SHALL show a festive message based on the score, and a "New high score!" message if the high score was beaten.
+4. WHEN the player presses the M key, THE Game SHALL toggle all sound on or off, and THE Score_Bar SHALL show the sound state.
