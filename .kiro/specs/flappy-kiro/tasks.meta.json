@@ -1,4 +1,90 @@
 {
   "pbtResults": {},
-  "executionHistory": {}
+  "executionHistory": {
+    "15. Add the shield power-up": [
+      {
+        "executionId": "ed128754-82aa-4fcc-ad8f-f15bffccbcbe",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516712047
+      },
+      {
+        "executionId": "ed128754-82aa-4fcc-ad8f-f15bffccbcbe",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516716572
+      },
+      {
+        "executionId": "ed128754-82aa-4fcc-ad8f-f15bffccbcbe",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516744330
+      }
+    ],
+    "16. Add blizzard mode": [
+      {
+        "executionId": "ed128754-82aa-4fcc-ad8f-f15bffccbcbe",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516712860
+      },
+      {
+        "executionId": "ed128754-82aa-4fcc-ad8f-f15bffccbcbe",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516746219
+      },
+      {
+        "executionId": "ed128754-82aa-4fcc-ad8f-f15bffccbcbe",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516777627
+      }
+    ],
+    "17. Add crash effects": [
+      {
+        "executionId": "ed128754-82aa-4fcc-ad8f-f15bffccbcbe",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516713512
+      },
+      {
+        "executionId": "ed128754-82aa-4fcc-ad8f-f15bffccbcbe",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516779519
+      },
+      {
+        "executionId": "ed128754-82aa-4fcc-ad8f-f15bffccbcbe",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516801298
+      }
+    ],
+    "18. Add Candy Cane pickups": [
+      {
+        "executionId": "08d5fa11-9645-4b15-89dd-5ae0e3f384e7",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516860118
+      },
+      {
+        "executionId": "08d5fa11-9645-4b15-89dd-5ae0e3f384e7",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516862536
+      },
+      {
+        "executionId": "08d5fa11-9645-4b15-89dd-5ae0e3f384e7",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516888480
+      }
+    ],
+    "19. Add moving pipes": [
+      {
+        "executionId": "08d5fa11-9645-4b15-89dd-5ae0e3f384e7",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516860713
+      },
+      {
+        "executionId": "08d5fa11-9645-4b15-89dd-5ae0e3f384e7",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516890287
+      },
+      {
+        "executionId": "08d5fa11-9645-4b15-89dd-5ae0e3f384e7",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797516913121
+      }
+    ]
+  }
 }

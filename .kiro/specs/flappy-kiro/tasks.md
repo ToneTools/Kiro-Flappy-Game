@@ -99,6 +99,43 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
   - Keep the gap position inside the play area for any gap size
   - _Requirements: 1.6, 6.1_
 
+- [x] 15. Add the shield power-up
+  - Add `CONFIG.powerup` (frozen) with `SPAWN_CHANCE`, `DURATION`, `WARN_TIME`, `RADIUS`
+  - Spawn a pickup in some pipe gaps, scroll it with its pipe, and collect it on Hit_Circle overlap (play the score sound, set `shieldLeft`)
+  - While `shieldLeft > 0`, skip Wall tests but keep the ground test; count `shieldLeft` down and reset it on restart
+  - Draw the pickup and the bubble around the Character, flashing near the end
+  - Confirm no syntax errors and the game still loads at `/app/` on port 8081
+  - _Requirements: 7.1, 7.2, 7.3, 7.4, 6.5_
+
+- [x] 16. Add blizzard mode
+  - Add `CONFIG.blizzard` (frozen) with `SNOWFLAKE_COUNT`, `WIND`, `WHITEOUT_ALPHA_MIN`, `WHITEOUT_ALPHA_MAX`, `PULSE_PERIOD`
+  - Toggle `blizzard` with the B key in the `Ready` state, and show the state on the start screen and in the Score_Bar
+  - When on, use heavier wind-blown snow and draw a pulsing white overlay over the pipes; leave physics, pipes, and collisions unchanged
+  - Confirm no syntax errors and the game still loads at `/app/` on port 8081
+  - _Requirements: 8.1, 8.2, 8.3, 6.5_
+
+- [x] 17. Add crash effects
+  - Add `CRASH_BURST_COUNT`, `CRASH_BURST_SPEED`, `CRASH_FLASH_DURATION` to `CONFIG.timing`
+  - In `die()`, emit a burst of snow and confetti particles outward from the Character at random angles
+  - Keep updating and drawing particles in the `Over` state so the burst plays out
+  - Draw a brief white screen flash that fades out; keep the existing shake and hit sound
+  - Confirm no syntax errors and the game still loads at `/app/` on port 8081
+  - _Requirements: 2.5, 2.6, 2.8, 6.5_
+
+- [x] 18. Add Candy Cane pickups
+  - Add `CONFIG.candy` (frozen) with `SPAWN_CHANCE`, `BONUS`, `RADIUS`, `OFFSET`
+  - Spawn a Candy Cane in some pipe gaps (not together with a Shield), keep it following its pipe, and collect it on Hit_Circle overlap: add `BONUS` to `score`, play the score sound, show a "+BONUS" pop-up, flash the Score_Bar
+  - Draw the pickup as a small candy cane; touching it never ends the round
+  - Confirm no syntax errors and the game still loads at `/app/` on port 8081
+  - _Requirements: 9.1, 9.2, 9.3, 9.4, 6.5_
+
+- [x] 19. Add moving pipes
+  - Add `CONFIG.movingPipes` (frozen) with `START_SCORE` (10), `AMPLITUDE`, `SPEED`
+  - Pipes spawned at `score >= START_SCORE` oscillate `top` around `baseTop` with a sine starting at phase 0; keep the gap size constant and inside the play area
+  - Use the current `top` for Wall rectangles, drawing, and pickups
+  - Confirm no syntax errors and the game still loads at `/app/` on port 8081
+  - _Requirements: 10.1, 10.2, 10.3, 6.5_
+
 ## Notes
 - All game code lives in `app/index.html`, so tasks run sequentially.
 - Tuning values are chosen during implementation.
@@ -118,7 +155,12 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
     { "id": 9, "tasks": ["11"] },
     { "id": 10, "tasks": ["12"] },
     { "id": 11, "tasks": ["13"] },
-    { "id": 12, "tasks": ["14"] }
+    { "id": 12, "tasks": ["14"] },
+    { "id": 13, "tasks": ["15"] },
+    { "id": 14, "tasks": ["16"] },
+    { "id": 15, "tasks": ["17"] },
+    { "id": 16, "tasks": ["18"] },
+    { "id": 17, "tasks": ["19"] }
   ]
 }
 ```

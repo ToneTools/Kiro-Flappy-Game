@@ -46,6 +46,7 @@ Flappy Kiro is a retro, browser-based endless scroller. The player guides a Chri
 5. WHEN the Character collides with a Wall or the ground, THE Game SHALL play the hit sound.
 6. WHEN the Character collides with a Wall or the ground, THE Game SHALL shake the screen briefly.
 7. WHEN the hit sound finishes playing, THE Game SHALL play the game over sound and show the game over message.
+8. WHEN the Character collides with a Wall or the ground, THE Game SHALL emit a burst of snow and confetti Particles from the Character and flash the screen white briefly.
 
 ### Requirement 3: Scoring
 
@@ -86,3 +87,35 @@ Flappy Kiro is a retro, browser-based endless scroller. The player guides a Chri
 2. WHEN the player presses flap shortly before a round can start or restart, THE Game SHALL act on that press once it becomes valid.
 3. WHEN the game over screen appears, THE Game SHALL show a festive message based on the score, and a "New high score!" message if the high score was beaten.
 4. WHEN the player presses the M key, THE Game SHALL toggle all sound on or off, and THE Score_Bar SHALL show the sound state.
+5. THE Game SHALL read every tuning value from a single frozen configuration object that is never modified at runtime.
+
+### Requirement 7: Shield Power-up
+**User Story:** As a player, I want to grab a short shield, so that I can survive a mistake and feel rewarded for a risky flight.
+#### Acceptance Criteria
+1. WHILE a round is in progress, THE Game SHALL occasionally place a Shield pickup inside a Pipe gap.
+2. WHEN the Hit_Circle overlaps a Shield pickup, THE Game SHALL collect it, activate the Shield for a short duration, and play the score sound.
+3. WHILE the Shield is active, THE Game SHALL ignore Wall collisions and draw a bubble around the Character, with the bubble flashing in its last moments.
+4. WHEN the Shield duration ends, THE Game SHALL resume Wall collisions. Ground collisions SHALL end the round even while the Shield is active.
+
+### Requirement 8: Blizzard Mode
+**User Story:** As a player, I want a harder blizzard mode, so that I can challenge myself with reduced visibility.
+#### Acceptance Criteria
+1. WHEN the player presses the B key on the start screen, THE Game SHALL toggle Blizzard mode, and THE Game SHALL show the mode state on the start screen and in the Score_Bar.
+2. WHILE Blizzard mode is on and a round is in progress, THE Game SHALL draw heavy, wind-blown snow and a pulsing whiteout that partly hides the Pipes.
+3. WHILE Blizzard mode is on, THE Game SHALL keep Pipe positions, gaps, and collisions the same as in normal mode.
+
+### Requirement 9: Candy Cane Pickups
+**User Story:** As a player, I want to grab candy canes in the pipes, so that I can boost my score by taking risks.
+#### Acceptance Criteria
+1. WHILE a round is in progress, THE Game SHALL occasionally place a Candy Cane pickup inside a Pipe gap.
+2. WHEN the Hit_Circle overlaps a Candy Cane pickup, THE Game SHALL collect it, add bonus points to the score, and play the score sound.
+3. WHEN a Candy Cane is collected, THE Game SHALL show a bonus pop-up near the Character and flash the Score_Bar.
+4. THE Game SHALL NOT end the round when the Character touches a Candy Cane.
+
+### Requirement 10: Moving Pipes
+**User Story:** As a player, I want pipes to start moving at higher scores, so that the game gets more challenging.
+#### Acceptance Criteria
+1. WHEN the score reaches 10, THE Game SHALL make each newly spawned Pipe move its gap up and down as it scrolls.
+2. WHILE a Pipe is moving, THE Game SHALL keep its gap size constant and inside the play area, and use its current position for collisions and drawing.
+3. WHILE the score is below 10, THE Game SHALL keep Pipes stationary.
+

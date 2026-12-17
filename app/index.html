@@ -42,6 +42,9 @@
       SHAKE_DURATION: 0.35, SHAKE_MAGNITUDE: 10, FLASH_DURATION: 0.3,
       POPUP_LIFE: 0.8, POPUP_RISE_SPEED: 40,
       PARTICLE_LIFE: 0.5, PARTICLE_LIFE_VARIANCE: 0.3,
+      CRASH_BURST_COUNT: 36, CRASH_BURST_SPEED: 260, CRASH_BURST_SPEED_VARIANCE: 0.5,
+      CRASH_BURST_LIFE: 0.7, CRASH_BURST_LIFE_VARIANCE: 0.4, CRASH_CONFETTI_CHANCE: 0.5,
+      CRASH_FLASH_DURATION: 0.25, CRASH_FLASH_ALPHA: 0.85,
     }),
     world: Object.freeze({
       CANVAS_WIDTH: 800, CANVAS_HEIGHT: 600, GROUND_HEIGHT: 0, SCORE_BAR_HEIGHT: 50,
@@ -65,13 +68,34 @@
       JUMP: 'assets/jump.wav', HIT: 'assets/hit.wav', SCORE: 'assets/score.wav',
       GAME_OVER: 'assets/game_over.wav', MUSIC: 'assets/music.wav', GHOST_IMAGE: 'assets/ghosty.png',
     }),
+    powerup: Object.freeze({
+      SPAWN_CHANCE: 0.3, DURATION: 5, WARN_TIME: 1.5, RADIUS: 12,
+      BUBBLE_PADDING: 10, FLASH_RATE: 8, BOB_AMPLITUDE: 4, BOB_PERIOD_MS: 200,
+      PICKUP_FILL: 'rgba(120,220,255,0.55)', PICKUP_STROKE: '#bff3ff',
+      BUBBLE_FILL: 'rgba(120,220,255,0.25)', BUBBLE_STROKE: '#bff3ff', LINE_WIDTH: 3,
+    }),
+    candy: Object.freeze({
+      SPAWN_CHANCE: 0.3, BONUS: 3, RADIUS: 12, OFFSET: 0,
+      BOB_AMPLITUDE: 3, BOB_PERIOD_MS: 260, LINE_WIDTH: 4, HOOK_RADIUS: 5,
+      HEIGHT: 22, SHAFT_X: 4, STRIPE_STEP: 5, STRIPE_HEIGHT: 2,
+      BASE_COLOR: '#fff', STRIPE_COLOR: '#d93a3a', POPUP_PREFIX: '+',
+    }),
+    blizzard: Object.freeze({
+      SNOWFLAKE_COUNT: 260, WIND: -140, WHITEOUT_ALPHA_MIN: 0.15, WHITEOUT_ALPHA_MAX: 0.6, PULSE_PERIOD: 3,
+      SNOW_SIZE: 4, SNOW_SPEED_BOOST: 60, WHITEOUT_COLOR: '255,255,255',
+    }),
+    movingPipes: Object.freeze({
+      // Pipes spawned at score >= START_SCORE oscillate: AMPLITUDE in pixels, SPEED in radians per second
+      START_SCORE: 10, AMPLITUDE: 45, SPEED: 1.6,
+    }),
     storage: Object.freeze({ HIGH_SCORE_KEY: 'flappyKiroHigh' }),
     colors: Object.freeze({
       SKY_DAY: Object.freeze([135, 206, 235]), SKY_DUSK: Object.freeze([20, 28, 70]),
       STAR: '#fff', CLOUD: '#f4f8fc', CLOUD_SHADE: '#b9cde0', CLOUD_CAP: '#fff',
       PIPE_BASE: '#fff', PIPE_STRIPE: '#d93a3a', PIPE_OUTLINE: '#8c1f1f',
       PIPE_CAP: '#2e9b3e', PIPE_CAP_STRIPE: '#fff', PIPE_CAP_OUTLINE: '#14602a',
-      SNOW: '#fff', PARTICLE: '#fff', HAT_RED: '#d93a3a', HAT_WHITE: '#fff',
+      SNOW: '#fff', PARTICLE: '#fff', CRASH_FLASH: '255,255,255',
+      CONFETTI: Object.freeze(['#d93a3a', '#2e9b3e', '#ffe14d', '#4da6ff']), HAT_RED: '#d93a3a', HAT_WHITE: '#fff',
       POPUP: '#ffe14d', TEXT_OUTLINE: '#1d2733',
       SCORE_BAR: '#1f5a35', SCORE_BAR_FLASH: '#c9a227', SCORE_BAR_TEXT: '#fff',
       TITLE: '#fff', INSTRUCTIONS: '#fff', GAME_OVER: '#ff6b6b',
@@ -93,11 +117,12 @@
       OUTLINE_WIDTH: 5,
       POPUP: '+1', POPUP_SIZE: 22, POPUP_OUTLINE_WIDTH: 4,
       BAR_SIZE: 22, BAR_TEXT_Y: 33,
+      BLIZZARD_Y: 315, BLIZZARD_SIZE: 20, BLIZZARD_KEY: 'B', BLIZZARD_LABEL: 'Blizzard', BAR_BLIZZARD: 'Blizzard',
       BAR_SCORE: 'Score', BAR_HIGH: 'High', BAR_SOUND: 'Sound', BAR_ON: 'ON', BAR_OFF: 'OFF', BAR_KEY: 'M',
     }),
   });
   const { physics: PHYS, pipes: PIPE, ghost: GH, timing: TIME, world: WORLD, audio: AUDIO,
-          storage: STORE, colors: COL, text: TXT } = CONFIG;
+          storage: STORE, colors: COL, text: TXT, powerup: PU, blizzard: BLZ, candy: CANDY, movingPipes: MOVE } = CONFIG;
   const TIMESTEP = PHYS.TIMESTEP;
   const W = WORLD.CANVAS_WIDTH, H = WORLD.CANVAS_HEIGHT, BAR = WORLD.SCORE_BAR_HEIGHT;
   const FLOOR = H - WORLD.GROUND_HEIGHT;
@@ -122,9 +147,9 @@
   const play = a => { if (muted) return; try { a.currentTime = 0; const r = a.play(); if (r) r.catch(() => {}); } catch (e) {} };
 
   let state = 'ready';                        // ready | playing | over
-  let ghost, pipes, particles, popups, score, distance;
-  let bufferedAt = -1, snow = [], stars = [];
-  let accumulator = 0, shake = 0, flash = 0, overAt = 0, showOver = false;
+  let ghost, pipes, particles, popups, score, distance, shieldLeft = 0;
+  let bufferedAt = -1, snow = [], stars = [], blizzard = false;
+  let accumulator = 0, shake = 0, flash = 0, crashFlash = 0, overAt = 0, showOver = false;
   let high = parseInt(localStorage.getItem(STORE.HIGH_SCORE_KEY) || '0', 10) || 0;
 
   function makeClouds() {
@@ -141,7 +166,12 @@
     return clouds;
   }
   let clouds = makeClouds();
-  for (let i = 0; i < WORLD.SNOWFLAKE_COUNT; i++) snow.push({ x: Math.random() * W, y: Math.random() * H, vy: WORLD.SNOW_MIN_SPEED + Math.random() * WORLD.SNOW_SPEED_RANGE, drift: Math.random() * Math.PI * 2 });
+  function makeSnow() {
+    snow = [];
+    const n = blizzard ? BLZ.SNOWFLAKE_COUNT : WORLD.SNOWFLAKE_COUNT, boost = blizzard ? BLZ.SNOW_SPEED_BOOST : 0;
+    for (let i = 0; i < n; i++) snow.push({ x: Math.random() * W, y: Math.random() * H, vy: WORLD.SNOW_MIN_SPEED + boost + Math.random() * WORLD.SNOW_SPEED_RANGE, drift: Math.random() * Math.PI * 2 });
+  }
+  makeSnow();
   for (let i = 0; i < WORLD.STAR_COUNT; i++) stars.push({ x: Math.random() * W, y: Math.random() * (H - WORLD.STAR_MAX_Y_MARGIN), r: WORLD.STAR_MIN_SIZE + Math.random() * WORLD.STAR_SIZE_RANGE });
   function startMusic() {
     if (muted) return;
@@ -157,13 +187,17 @@
     const startY = H * WORLD.GHOST_START_Y_RATIO - GHOST_H / 2;
     ghost = { y: startY, prevY: startY, vy: 0 };
     pipes = []; particles = []; popups = [];
-    score = 0; shake = 0; flash = 0; showOver = false;
+    score = 0; shake = 0; flash = 0; crashFlash = 0; showOver = false; shieldLeft = 0;
     distance = PIPE.SPACING - PIPE.FIRST_SPAWN_OFFSET;
     state = 'ready';
   }
   function addPipe() {
     const gap = gapFor(score), maxTop = FLOOR - gap - PIPE.GAP_MIN_BOTTOM;
-    pipes.push({ x: W, top: PIPE.GAP_MIN_TOP + Math.random() * (maxTop - PIPE.GAP_MIN_TOP), gap, scored: false });
+    const pickup = Math.random() < PU.SPAWN_CHANCE;
+    const moving = score >= MOVE.START_SCORE;
+    const lo = PIPE.GAP_MIN_TOP + (moving ? MOVE.AMPLITUDE : 0), hi = Math.max(lo, maxTop - (moving ? MOVE.AMPLITUDE : 0));
+    const baseTop = lo + Math.random() * (hi - lo);
+    pipes.push({ x: W, top: baseTop, baseTop, moving, age: 0, gap, scored: false, pickup, candy: !pickup && Math.random() < CANDY.SPAWN_CHANCE });
   }
   function flap() {
     if (state === 'over') {
@@ -187,6 +221,18 @@
     music.pause();
     bufferedAt = -1;
     shake = TIME.SHAKE_DURATION;
+    crashFlash = TIME.CRASH_FLASH_DURATION;
+    const bx = GHOST_X + GHOST_W / 2, by = ghost.y + GHOST_H / 2;
+    for (let i = 0; i < TIME.CRASH_BURST_COUNT; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const sp = TIME.CRASH_BURST_SPEED * (1 - TIME.CRASH_BURST_SPEED_VARIANCE * Math.random());
+      const confetti = Math.random() < TIME.CRASH_CONFETTI_CHANCE;
+      particles.push({
+        x: bx, y: by, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        life: TIME.CRASH_BURST_LIFE + Math.random() * TIME.CRASH_BURST_LIFE_VARIANCE,
+        color: confetti ? COL.CONFETTI[Math.floor(Math.random() * COL.CONFETTI.length)] : COL.PARTICLE,
+      });
+    }
     const finish = () => { if (state === 'over' && !showOver) { showOver = true; play(overSnd); } };
     hitSnd.onended = finish;
     play(hitSnd);
@@ -209,7 +255,12 @@
 
   function update() {
     const dt = TIMESTEP;
-    snow.forEach(f => { f.y += f.vy * dt; f.x += Math.sin(f.drift += dt) * WORLD.SNOW_DRIFT_AMPLITUDE * dt; if (f.y > H) { f.y = WORLD.SNOW_RESPAWN_Y; f.x = Math.random() * W; } });
+    const wind = blizzard ? BLZ.WIND : 0;
+    snow.forEach(f => {
+      f.y += f.vy * dt; f.x += (Math.sin(f.drift += dt) * WORLD.SNOW_DRIFT_AMPLITUDE + wind) * dt;
+      if (f.y > H) { f.y = WORLD.SNOW_RESPAWN_Y; f.x = Math.random() * W; }
+      if (f.x < 0) f.x += W; else if (f.x > W) f.x -= W;
+    });
     if (state === 'over' && bufferedAt >= 0) {
       const now = performance.now() / 1000;
       if (now - overAt >= TIME.RESTART_DELAY) {
@@ -221,6 +272,7 @@
     clouds.forEach(c => { c.x -= c.speed * dt; if (c.x + c.w < 0) { c.x = W + WORLD.CLOUD_RESPAWN_OFFSET; c.y = WORLD.CLOUD_MIN_Y + Math.random() * WORLD.CLOUD_Y_RANGE; } });
     if (shake > 0) shake = Math.max(0, shake - dt);
     if (flash > 0) flash = Math.max(0, flash - dt);
+    if (crashFlash > 0) crashFlash = Math.max(0, crashFlash - dt);
     particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; });
     particles = particles.filter(p => p.life > 0);
     popups.forEach(p => { p.y -= TIME.POPUP_RISE_SPEED * dt; p.life -= dt; });
@@ -251,14 +303,38 @@
     const speed = speedFor(score);
     distance += speed * dt;
     if (distance >= PIPE.SPACING) { distance -= PIPE.SPACING; addPipe(); }
-    pipes.forEach(p => p.x -= speed * dt);
+    pipes.forEach(p => {
+      p.x -= speed * dt;
+      if (p.moving) {
+        p.age += dt;
+        const maxTop = FLOOR - p.gap - PIPE.GAP_MIN_BOTTOM;
+        p.top = clamp(p.baseTop + Math.sin(p.age * MOVE.SPEED) * MOVE.AMPLITUDE, PIPE.GAP_MIN_TOP, maxTop);
+      }
+    });
     pipes = pipes.filter(p => p.x + PIPE.WIDTH + PIPE.CAP_OVERHANG > 0);
 
     const cy = ghost.y + GHOST_H / 2;
+    if (shieldLeft > 0) shieldLeft = Math.max(0, shieldLeft - dt);
     for (const p of pipes) {
-      const [upper, lower] = wallsOf(p);
-      if (cx + r < upper.x || cx - r > upper.x + upper.w) continue;  // broad phase
-      if (circleHitsRect(cx, cy, r, upper) || circleHitsRect(cx, cy, r, lower)) { die(); return; }
+      if (p.pickup) {
+        const dx = cx - (p.x + PIPE.WIDTH / 2), dy = cy - (p.top + p.gap / 2), rr = r + PU.RADIUS;
+        if (dx * dx + dy * dy < rr * rr) { p.pickup = false; shieldLeft = PU.DURATION; play(scoreSnd); }
+      }
+      if (p.candy) {
+        const dx = cx - (p.x + PIPE.WIDTH / 2), dy = cy - (p.top + p.gap / 2 + CANDY.OFFSET), rr = r + CANDY.RADIUS;
+        if (dx * dx + dy * dy < rr * rr) {
+          p.candy = false; score += CANDY.BONUS; flash = TIME.FLASH_DURATION;
+          popups.push({ x: GHOST_X + GHOST_W, y: ghost.y, life: TIME.POPUP_LIFE, text: CANDY.POPUP_PREFIX + CANDY.BONUS });
+          play(scoreSnd);
+        }
+      }
+    }
+    if (shieldLeft <= 0) {
+      for (const p of pipes) {
+        const [upper, lower] = wallsOf(p);
+        if (cx + r < upper.x || cx - r > upper.x + upper.w) continue;  // broad phase
+        if (circleHitsRect(cx, cy, r, upper) || circleHitsRect(cx, cy, r, lower)) { die(); return; }
+      }
     }
     for (const p of pipes) {
       if (!p.scored && p.x + PIPE.WIDTH < GHOST_X) {
@@ -351,33 +427,71 @@
       drawPipe(p.x, 0, p.top, true);
       drawPipe(p.x, p.top + p.gap, H - p.top - p.gap, false);
     });
+    pipes.forEach(p => {
+      if (!p.pickup) return;
+      const px = p.x + PIPE.WIDTH / 2, py = p.top + p.gap / 2 + Math.sin(performance.now() / PU.BOB_PERIOD_MS) * PU.BOB_AMPLITUDE;
+      ctx.beginPath(); ctx.arc(px, py, PU.RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = PU.PICKUP_FILL; ctx.fill();
+      ctx.lineWidth = PU.LINE_WIDTH; ctx.strokeStyle = PU.PICKUP_STROKE; ctx.stroke();
+    });
+    pipes.forEach(p => {
+      if (!p.candy) return;
+      const px = p.x + PIPE.WIDTH / 2, top = p.top + p.gap / 2 + CANDY.OFFSET - CANDY.HEIGHT / 2 + Math.sin(performance.now() / CANDY.BOB_PERIOD_MS) * CANDY.BOB_AMPLITUDE;
+      const sx = px + CANDY.SHAFT_X, hr = CANDY.HOOK_RADIUS, bottom = top + CANDY.HEIGHT;
+      ctx.lineCap = 'butt'; ctx.lineWidth = CANDY.LINE_WIDTH;
+      ctx.strokeStyle = CANDY.BASE_COLOR;
+      ctx.beginPath(); ctx.moveTo(sx, bottom); ctx.lineTo(sx, top + hr); ctx.arc(sx - hr, top + hr, hr, 0, -Math.PI, true); ctx.stroke();
+      ctx.strokeStyle = CANDY.STRIPE_COLOR;
+      for (let y = bottom - CANDY.STRIPE_HEIGHT; y > top + hr; y -= CANDY.STRIPE_STEP) {
+        ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx, y + CANDY.STRIPE_HEIGHT); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.arc(sx - hr, top + hr, hr, -Math.PI * 0.9, -Math.PI * 0.6); ctx.stroke();
+    });
+    if (blizzard) {
+      const phase = 0.5 + 0.5 * Math.sin(2 * Math.PI * performance.now() / 1000 / BLZ.PULSE_PERIOD);
+      const a = BLZ.WHITEOUT_ALPHA_MIN + (BLZ.WHITEOUT_ALPHA_MAX - BLZ.WHITEOUT_ALPHA_MIN) * phase;
+      ctx.fillStyle = `rgba(${BLZ.WHITEOUT_COLOR},${a})`;
+      ctx.fillRect(0, 0, W, H);
+    }
     ctx.fillStyle = COL.SNOW;
-    snow.forEach(f => ctx.fillRect(f.x, f.y, WORLD.SNOW_SIZE, WORLD.SNOW_SIZE));
+    const flake = blizzard ? BLZ.SNOW_SIZE : WORLD.SNOW_SIZE;
+    snow.forEach(f => ctx.fillRect(f.x, f.y, flake, flake));
     particles.forEach(p => {
       ctx.globalAlpha = Math.min(1, p.life * 2);
-      ctx.fillStyle = COL.PARTICLE; ctx.fillRect(p.x, p.y, WORLD.PARTICLE_SIZE, WORLD.PARTICLE_SIZE);
+      ctx.fillStyle = p.color || COL.PARTICLE; ctx.fillRect(p.x, p.y, WORLD.PARTICLE_SIZE, WORLD.PARTICLE_SIZE);
     });
     ctx.globalAlpha = 1;
     const gy = ghost.prevY + (ghost.y - ghost.prevY) * alpha;
     if (ghostImg.complete) ctx.drawImage(ghostImg, GHOST_X, gy, GHOST_W, GHOST_H);
     drawHat(gy);
+    if (shieldLeft > 0 && (shieldLeft > PU.WARN_TIME || Math.floor(shieldLeft * PU.FLASH_RATE) % 2 === 0)) {
+      ctx.beginPath();
+      ctx.arc(GHOST_X + GHOST_W / 2, gy + GHOST_H / 2, GH.HITBOX_RADIUS + PU.BUBBLE_PADDING, 0, Math.PI * 2);
+      ctx.fillStyle = PU.BUBBLE_FILL; ctx.fill();
+      ctx.lineWidth = PU.LINE_WIDTH; ctx.strokeStyle = PU.BUBBLE_STROKE; ctx.stroke();
+    }
     popups.forEach(p => {
       ctx.globalAlpha = Math.min(1, p.life * 2);
       ctx.font = `bold ${TXT.POPUP_SIZE}px ${FONT}`; ctx.textAlign = 'left';
-      ctx.lineWidth = TXT.POPUP_OUTLINE_WIDTH; ctx.strokeStyle = COL.TEXT_OUTLINE; ctx.strokeText(TXT.POPUP, p.x, p.y);
-      ctx.fillStyle = COL.POPUP; ctx.fillText(TXT.POPUP, p.x, p.y);
+      ctx.lineWidth = TXT.POPUP_OUTLINE_WIDTH; ctx.strokeStyle = COL.TEXT_OUTLINE; ctx.strokeText(p.text || TXT.POPUP, p.x, p.y);
+      ctx.fillStyle = COL.POPUP; ctx.fillText(p.text || TXT.POPUP, p.x, p.y);
     });
     ctx.globalAlpha = 1;
     ctx.restore();
+    if (crashFlash > 0) {
+      ctx.fillStyle = `rgba(${COL.CRASH_FLASH},${TIME.CRASH_FLASH_ALPHA * crashFlash / TIME.CRASH_FLASH_DURATION})`;
+      ctx.fillRect(0, 0, W, H);
+    }
 
     // score bar (below play area, not shaken)
     ctx.fillStyle = flash > 0 ? COL.SCORE_BAR_FLASH : COL.SCORE_BAR; ctx.fillRect(0, H, W, BAR);
     ctx.fillStyle = COL.SCORE_BAR_TEXT; ctx.font = `bold ${TXT.BAR_SIZE}px ${FONT}`; ctx.textAlign = 'center';
-    ctx.fillText(`${TXT.BAR_SCORE}: ${score} | ${TXT.BAR_HIGH}: ${high} | ${TXT.BAR_SOUND}: ${muted ? TXT.BAR_OFF : TXT.BAR_ON} (${TXT.BAR_KEY})`, W / 2, H + TXT.BAR_TEXT_Y);
+    ctx.fillText(`${TXT.BAR_SCORE}: ${score} | ${TXT.BAR_HIGH}: ${high} | ${TXT.BAR_SOUND}: ${muted ? TXT.BAR_OFF : TXT.BAR_ON} (${TXT.BAR_KEY}) | ${TXT.BAR_BLIZZARD}: ${blizzard ? TXT.BAR_ON : TXT.BAR_OFF}`, W / 2, H + TXT.BAR_TEXT_Y);
 
     if (state === 'ready') {
       centerText(TXT.TITLE, TXT.TITLE_Y, TXT.TITLE_SIZE, COL.TITLE);
       centerText(TXT.START_INSTRUCTIONS, TXT.START_Y, TXT.START_SIZE, COL.INSTRUCTIONS);
+      centerText(`${TXT.BLIZZARD_LABEL} (${TXT.BLIZZARD_KEY}): ${blizzard ? TXT.BAR_ON : TXT.BAR_OFF}`, TXT.BLIZZARD_Y, TXT.BLIZZARD_SIZE, COL.INSTRUCTIONS);
     } else if (state === 'over' && showOver) {
       centerText(TXT.GAME_OVER, TXT.GAME_OVER_Y, TXT.GAME_OVER_SIZE, COL.GAME_OVER);
       centerText(newHigh ? TXT.NEW_HIGH : festive(score), TXT.MESSAGE_Y, TXT.MESSAGE_SIZE, newHigh ? COL.NEW_HIGH : COL.FESTIVE);
@@ -395,6 +509,9 @@
   }
   window.addEventListener('keydown', e => {
     if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) flap(); }
+    else if (e.code === 'KeyB' && !e.repeat) {
+      if (state === 'ready') { blizzard = !blizzard; makeSnow(); }
+    }
     else if (e.code === 'KeyM' && !e.repeat) {
       muted = !muted;
       if (muted) { music.pause(); }
