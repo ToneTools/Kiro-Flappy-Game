@@ -77,7 +77,7 @@ Flappy Kiro is a retro, browser-based endless scroller. The player guides a Chri
 1. THE Game SHALL render the Ghosty sprite wearing a Santa hat as the Character over a sky background that shifts from day toward a starry dusk as the score rises.
 2. THE Game SHALL render snowy, Christmas-themed clouds and falling snow across the play area.
 3. WHILE the Game is running, THE Game SHALL move each cloud at a distinct speed that differs from every other cloud's speed, so that clouds appear to sit at different distances.
-4. THE Game SHALL render Pipes as red and white candy canes with capped ends, in a retro pixel style.
+4. THE Game SHALL render Pipes as red and white candy canes with green capped ends, in a retro pixel style, and render the Score_Bar in green.
 
 ### Requirement 6: Feel and Controls
 **User Story:** As a player, I want fair, rewarding controls, so that the game stays fun and replayable.

@@ -46,8 +46,12 @@
       CLOUD_MIN_Y: 30, CLOUD_Y_RANGE: 380, CLOUD_RESPAWN_OFFSET: 20,
       CLOUD_MIN_WIDTH: 56, CLOUD_WIDTH_RANGE: 50, CLOUD_MIN_HEIGHT: 30, CLOUD_HEIGHT_RANGE: 18,
       CLOUD_MIN_SPEED: 6, CLOUD_SPEED_RANGE: 24, CLOUD_SPEED_STEP: 0.1,
-      CLOUD_RADIUS: 10, CLOUD_CAP_RADIUS: 4, CLOUD_CAP_OUTSET: 2, CLOUD_CAP_RISE: 5, CLOUD_CAP_HEIGHT: 9,
-      ORNAMENT_SIZE: 5, ORNAMENT1_X: 0.25, ORNAMENT1_Y: 0.5, ORNAMENT2_X: 0.6, ORNAMENT2_Y: 0.4,
+      // Puffs: [x as fraction of cloud width, radius as fraction of cloud height]
+      CLOUD_PUFFS: Object.freeze([
+        Object.freeze([0.18, 0.45]), Object.freeze([0.42, 0.70]), Object.freeze([0.70, 0.55]), Object.freeze([0.90, 0.38]),
+      ]),
+      CLOUD_BASE_X: 0.18, CLOUD_BASE_WIDTH: 0.72, CLOUD_BASE_HEIGHT: 0.4, CLOUD_SHADE_OFFSET: 3,
+      CLOUD_CAP_PUFF: 1, CLOUD_CAP_WIDTH: 0.8, CLOUD_CAP_HEIGHT: 0.28, CLOUD_CAP_RISE: 0.55,
       SNOW_MIN_SPEED: 30, SNOW_SPEED_RANGE: 40, SNOW_DRIFT_AMPLITUDE: 12, SNOW_RESPAWN_Y: -4,
       SNOW_SIZE: 3, PARTICLE_SIZE: 4,
       STAR_MAX_Y_MARGIN: 150, STAR_MIN_SIZE: 1, STAR_SIZE_RANGE: 1.5,
@@ -61,13 +65,12 @@
     storage: Object.freeze({ HIGH_SCORE_KEY: 'flappyKiroHigh' }),
     colors: Object.freeze({
       SKY_DAY: Object.freeze([135, 206, 235]), SKY_DUSK: Object.freeze([20, 28, 70]),
-      STAR: '#fff', CLOUD: 'rgba(255,255,255,0.92)', CLOUD_CAP: '#fff',
-      ORNAMENT_RED: '#d93a3a', ORNAMENT_GREEN: '#2e9b3e',
+      STAR: '#fff', CLOUD: '#f4f8fc', CLOUD_SHADE: '#b9cde0', CLOUD_CAP: '#fff',
       PIPE_BASE: '#fff', PIPE_STRIPE: '#d93a3a', PIPE_OUTLINE: '#8c1f1f',
-      PIPE_CAP: '#c42d2d', PIPE_CAP_STRIPE: '#fff',
+      PIPE_CAP: '#2e9b3e', PIPE_CAP_STRIPE: '#fff', PIPE_CAP_OUTLINE: '#14602a',
       SNOW: '#fff', PARTICLE: '#fff', HAT_RED: '#d93a3a', HAT_WHITE: '#fff',
       POPUP: '#ffe14d', TEXT_OUTLINE: '#1d2733',
-      SCORE_BAR: '#2f3f50', SCORE_BAR_FLASH: '#c9a227', SCORE_BAR_TEXT: '#fff',
+      SCORE_BAR: '#1f5a35', SCORE_BAR_FLASH: '#c9a227', SCORE_BAR_TEXT: '#fff',
       TITLE: '#fff', INSTRUCTIONS: '#fff', GAME_OVER: '#ff6b6b',
       NEW_HIGH: '#ffe14d', FESTIVE: '#9be39b',
     }),
@@ -270,16 +273,26 @@
     ctx.arcTo(x, y, x + w, y, r);
     ctx.closePath();
   }
+  function cloudShape(c, dy, color) {
+    const by = c.y + c.h + dy;
+    ctx.fillStyle = color;
+    WORLD.CLOUD_PUFFS.forEach(([fx, fr]) => {
+      const r = fr * c.h;
+      ctx.beginPath(); ctx.arc(c.x + fx * c.w, by - r, r, 0, Math.PI * 2); ctx.fill();
+    });
+    const bh = WORLD.CLOUD_BASE_HEIGHT * c.h;
+    ctx.fillRect(c.x + WORLD.CLOUD_BASE_X * c.w, by - bh, WORLD.CLOUD_BASE_WIDTH * c.w, bh);
+  }
   function drawCloud(c) {
-    ctx.fillStyle = COL.CLOUD;
-    roundRect(c.x, c.y, c.w, c.h, WORLD.CLOUD_RADIUS); ctx.fill();
-    // snow cap
+    cloudShape(c, WORLD.CLOUD_SHADE_OFFSET, COL.CLOUD_SHADE);  // shaded underside
+    cloudShape(c, 0, COL.CLOUD);
+    // snow highlight on top of the tallest puff
+    const [fx, fr] = WORLD.CLOUD_PUFFS[WORLD.CLOUD_CAP_PUFF], r = fr * c.h;
+    const cw = WORLD.CLOUD_CAP_WIDTH * r * 2, ch = WORLD.CLOUD_CAP_HEIGHT * r * 2;
     ctx.fillStyle = COL.CLOUD_CAP;
-    roundRect(c.x - WORLD.CLOUD_CAP_OUTSET, c.y - WORLD.CLOUD_CAP_RISE, c.w + WORLD.CLOUD_CAP_OUTSET * 2, WORLD.CLOUD_CAP_HEIGHT, WORLD.CLOUD_CAP_RADIUS); ctx.fill();
-    // festive ornaments
-    const o = WORLD.ORNAMENT_SIZE;
-    ctx.fillStyle = COL.ORNAMENT_RED; ctx.fillRect(c.x + c.w * WORLD.ORNAMENT1_X, c.y + c.h * WORLD.ORNAMENT1_Y, o, o);
-    ctx.fillStyle = COL.ORNAMENT_GREEN; ctx.fillRect(c.x + c.w * WORLD.ORNAMENT2_X, c.y + c.h * WORLD.ORNAMENT2_Y, o, o);
+    ctx.beginPath();
+    ctx.ellipse(c.x + fx * c.w, c.y + c.h - r * 2 + r * WORLD.CLOUD_CAP_RISE, cw / 2, ch / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
   }
   function drawPipe(x, y, h, capAtBottom) {
     if (h <= 0) return;
@@ -294,7 +307,7 @@
     const cy = capAtBottom ? y + h - CH : y;
     ctx.fillStyle = COL.PIPE_CAP; ctx.fillRect(x - CX, cy, PW + CX * 2, CH);
     ctx.fillStyle = COL.PIPE_CAP_STRIPE; ctx.fillRect(x - CX + PIPE.CAP_STRIPE_INSET, cy + PIPE.CAP_STRIPE_OFFSET, PW + CX * 2 - PIPE.CAP_STRIPE_INSET * 2, PIPE.CAP_STRIPE_HEIGHT);
-    ctx.strokeRect(x - CX, cy, PW + CX * 2, CH);
+    ctx.strokeStyle = COL.PIPE_CAP_OUTLINE; ctx.strokeRect(x - CX, cy, PW + CX * 2, CH);
   }
   function mix(a, b, t) { return Math.round(a + (b - a) * t); }
   function drawHat(gy) {

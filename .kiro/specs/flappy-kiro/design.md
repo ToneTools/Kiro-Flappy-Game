@@ -17,7 +17,7 @@ All constraints and parameters live in one central `CONFIG` object, defined at t
 - `CONFIG.pipes`: `BASE_SPEED`, `SPEED_PER_POINT`, `MAX_SPEED`, `GAP_SIZE`, `GAP_MIN_TOP`, `GAP_MAX_TOP`, `SPACING`, `WIDTH`
 - `CONFIG.ghost`: `X`, `WIDTH`, `HEIGHT`, `HITBOX_RADIUS` (radius of the Hit_Circle)
 - `CONFIG.timing`: `RESTART_DELAY`, `INPUT_BUFFER_WINDOW`, `SHAKE_DURATION`, `SHAKE_MAGNITUDE`, `FLASH_DURATION`, `POPUP_LIFE`, `PARTICLE_LIFE`
-- `CONFIG.world`: `CANVAS_WIDTH`, `CANVAS_HEIGHT`, `GROUND_HEIGHT`, `SCORE_BAR_HEIGHT`, `CLOUD_COUNT`, `SNOWFLAKE_COUNT`, `DUSK_SCORE` (score at which the sky is fully dusk)
+- `CONFIG.world`: `CANVAS_WIDTH`, `CANVAS_HEIGHT`, `GROUND_HEIGHT`, `SCORE_BAR_HEIGHT`, `CLOUD_COUNT`, `CLOUD_PUFFS` (puff positions and radii as fractions of cloud size), `SNOWFLAKE_COUNT`, `DUSK_SCORE` (score at which the sky is fully dusk)
 - `CONFIG.audio`: `MUSIC_VOLUME`, `SFX_VOLUME`
 - `CONFIG.storage`: `HIGH_SCORE_KEY` (`flappyKiroHigh`)
 - `CONFIG.colors`: sky, pipe, snow, and Score_Bar colors
@@ -63,11 +63,11 @@ All components are functions and plain objects in one script scope.
   5. Saves the high score to `localStorage` if the score beat it (Req 3.5).
 - **draw(alpha)**:
   - Draws the Ghosty sprite at `prevY + (y - prevY) * alpha` (Req 1.9, 5.1).
-  - Renders the sky, blending from day blue to dusk with stars as `score` rises (Req 5.1), the snowy Christmas-themed clouds (white and snow-capped, with small ornaments; smaller clouds are the slower ones), and falling snow across the play area (Req 5.2).
-  - Renders red and white candy-cane pipes with capped ends in a retro pixel style (Req 5.4).
+  - Renders the sky, blending from day blue to dusk with stars as `score` rises (Req 5.1), the snowy Christmas-themed clouds (each drawn as a cluster of 4 overlapping round puffs on a flat base, with a shaded underside and a white snow highlight on the tallest puff; smaller clouds are the slower ones), and falling snow across the play area (Req 5.2).
+  - Renders red and white candy-cane pipes with holly-green capped ends in a retro pixel style (Req 5.4).
   - Draws a Santa hat shape over the top of the Ghosty sprite (Req 5.1).
   - Renders trail particles and "+1" pop-ups.
-  - Renders the Score_Bar below the play area, showing the score, high score, and sound state, highlighted during a flash (Req 3.3, 3.4, 6.4).
+  - Renders the Score_Bar, in holly green, below the play area, showing the score, high score, and sound state, highlighted during a flash (Req 3.3, 3.4, 6.4).
   - Renders the start screen instructions in `Ready` (Req 4.1) and the game over message in `Over`.
   - While a shake is active, offsets the play area by a small random amount that fades to zero.
 

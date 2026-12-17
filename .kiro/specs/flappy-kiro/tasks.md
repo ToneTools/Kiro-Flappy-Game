@@ -89,6 +89,12 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
   - Confirm no syntax errors and the game still loads at `/app/` on port 8081
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
 
+- [x] 14. Redraw clouds as clusters of round puffs
+  - Draw each cloud as overlapping circles on a flat base with a shaded underside and a white snow highlight, using opaque fills so overlaps do not darken
+  - Remove the ornament squares and their `CONFIG` entries; keep cloud size, speed, and wrapping unchanged
+  - Keep puff positions and radii in `CONFIG.world.CLOUD_PUFFS`
+  - _Requirements: 5.2, 5.3_
+
 ## Notes
 - All game code lives in `app/index.html`, so tasks run sequentially.
 - Tuning values are chosen during implementation.
@@ -106,7 +112,8 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
     { "id": 7, "tasks": ["9"] },
     { "id": 8, "tasks": ["10"] },
     { "id": 9, "tasks": ["12"] },
-    { "id": 10, "tasks": ["13"] }
+    { "id": 10, "tasks": ["13"] },
+    { "id": 11, "tasks": ["14"] }
   ]
 }
 ```
