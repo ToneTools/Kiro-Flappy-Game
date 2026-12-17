@@ -95,6 +95,12 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
   - Keep puff positions and radii in `CONFIG.world.CLOUD_PUFFS`
   - _Requirements: 5.2, 5.3_
 
+- [x] 15. Ease the start and ramp difficulty gradually
+  - Replace the linear speed increase with a ramp: easy start speed and wide gap until `RAMP_START_SCORE`, then linear to `MAX_SPEED` and `MIN_GAP` at `RAMP_END_SCORE`
+  - Store the gap on each pipe when it spawns, and use it for collision and drawing
+  - Keep the gap position inside the play area for any gap size
+  - _Requirements: 1.6, 6.1_
+
 ## Notes
 - All game code lives in `app/index.html`, so tasks run sequentially.
 - Tuning values are chosen during implementation.
@@ -113,7 +119,8 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
     { "id": 8, "tasks": ["10"] },
     { "id": 9, "tasks": ["12"] },
     { "id": 10, "tasks": ["13"] },
-    { "id": 11, "tasks": ["14"] }
+    { "id": 11, "tasks": ["14"] },
+    { "id": 12, "tasks": ["15"] }
   ]
 }
 ```

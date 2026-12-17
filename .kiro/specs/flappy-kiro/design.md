@@ -14,7 +14,7 @@ Serve from the `app/` folder with: `ln -sfn . app && python3 -m http.server 8081
 All constraints and parameters live in one central `CONFIG` object, defined at the top of the script and frozen with `Object.freeze` (nested groups too). No other code contains literal tuning values. Values are chosen during implementation. Groups:
 
 - `CONFIG.physics`: `GRAVITY`, `FLAP_VELOCITY`, `TERMINAL_VELOCITY`, `TIMESTEP`, `MAX_FRAME_TIME` (accumulator cap)
-- `CONFIG.pipes`: `BASE_SPEED`, `SPEED_PER_POINT`, `MAX_SPEED`, `GAP_SIZE`, `GAP_MIN_TOP`, `GAP_MAX_TOP`, `SPACING`, `WIDTH`
+- `CONFIG.pipes`: `RAMP_START_SCORE`, `RAMP_END_SCORE`, `START_SPEED`, `MAX_SPEED`, `START_GAP`, `MIN_GAP`, `GAP_MIN_TOP`, `GAP_MIN_BOTTOM`, `SPACING`, `WIDTH`
 - `CONFIG.ghost`: `X`, `WIDTH`, `HEIGHT`, `HITBOX_RADIUS` (radius of the Hit_Circle)
 - `CONFIG.timing`: `RESTART_DELAY`, `INPUT_BUFFER_WINDOW`, `SHAKE_DURATION`, `SHAKE_MAGNITUDE`, `FLASH_DURATION`, `POPUP_LIFE`, `PARTICLE_LIFE`
 - `CONFIG.world`: `CANVAS_WIDTH`, `CANVAS_HEIGHT`, `GROUND_HEIGHT`, `SCORE_BAR_HEIGHT`, `CLOUD_COUNT`, `CLOUD_PUFFS` (puff positions and radii as fractions of cloud size), `SNOWFLAKE_COUNT`, `DUSK_SCORE` (score at which the sky is fully dusk)
@@ -49,7 +49,7 @@ All components are functions and plain objects in one script scope.
   - `Over`: ignored until the restart delay since `die()` has elapsed (Req 4.2). After that, it resets all round data and returns to `Ready` (Req 4.3).
 - **update()**: runs once per fixed `TIMESTEP`, only while `Playing` for gameplay logic.
   - Physics: stores `ghost.prevY = ghost.y`, applies gravity (`vy += CONFIG.physics.GRAVITY * TIMESTEP`), clamps `vy` to `TERMINAL_VELOCITY`, then integrates `y += vy * TIMESTEP`. `vy` is never reset between steps, so it changes only through gravity and flaps (Req 1.2, 1.7, 1.8).
-  - Pipes: scrolls them left at `speed = min(MAX_SPEED, BASE_SPEED + SPEED_PER_POINT * score)` (Req 6.1), and spawns new ones with a random gap height, with gap size always greater than 0 (Req 1.5, 1.6).
+  - Pipes: scrolls them left at `speed = lerp(START_SPEED, MAX_SPEED, ramp)` where `ramp = clamp((score - RAMP_START_SCORE) / (RAMP_END_SCORE - RAMP_START_SCORE), 0, 1)` (Req 6.1), and spawns new ones with `gap = lerp(START_GAP, MIN_GAP, ramp)`, stored on the pipe, and a random gap position kept at least `GAP_MIN_TOP` from the ceiling and `GAP_MIN_BOTTOM` from the floor, so the gap is always greater than 0 (Req 1.5, 1.6, 6.1).
   - Collisions: see Collision Detection below. A Wall or ground hit calls `die()`; a ceiling hit clamps (Req 2.1 to 2.4).
   - Scoring: when a pipe is passed, increments `score`, plays `score.wav`, adds a "+1" pop-up near the Character, and starts a Score_Bar flash (Req 3.1 to 3.3).
   - Particles: emits trail particles behind the Character, and ages and removes particles and pop-ups (Req 1.4).
@@ -78,7 +78,7 @@ All tests use the state after the physics step, in play-area coordinates (y grow
 - **Hit_Circle**: center `cx = GHOST_X + WIDTH / 2`, `cy = ghost.y + HEIGHT / 2`, radius `r = CONFIG.ghost.HITBOX_RADIUS`. It is smaller than half the sprite so the transparent edges and the hat do not cause unfair hits. `GHOST_X` is fixed, so only `cy` changes.
 - **Wall rectangles**: each Pipe produces two axis-aligned rectangles `{ x, y, w, h }`, each including its cap and cap overhang:
   - Upper Wall: `x = pipe.x - CAP_OVERHANG`, `y = CEILING_Y`, `w = WIDTH + 2 * CAP_OVERHANG`, `h = pipe.top`.
-  - Lower Wall: same `x` and `w`, `y = pipe.top + GAP_SIZE`, `h = FLOOR - y`.
+  - Lower Wall: same `x` and `w`, `y = pipe.top + pipe.gap`, `h = FLOOR - y`.
 - **Circle vs rectangle**: clamp the circle center to the rectangle to get the closest point, `qx = clamp(cx, x, x + w)` and `qy = clamp(cy, y, y + h)`. They overlap when `(cx - qx)^2 + (cy - qy)^2 < r^2`. This compares squared distances, so it needs no square root, and it handles the rectangle corners correctly. A center inside the rectangle gives distance 0 and counts as a hit.
 - **Broad phase**: skip any Pipe whose horizontal range `[x, x + w]` is farther than `r` from `cx`, so only nearby Pipes get the exact test.
 - **Ground**: hit when `cy + r >= FLOOR`. The Character is placed at `FLOOR - r` (center) before `die()` so it rests on the ground.
@@ -92,7 +92,7 @@ All tests use the state after the physics step, in play-area coordinates (y grow
 - `state`: `'ready' | 'playing' | 'over'`
 - `ghost`: `{ y, prevY, vy }` (x is fixed; `prevY` is the position at the previous physics step, used for interpolation)
 - `accumulator`: unspent frame time in seconds, carried between frames
-- `pipes`: array of `{ x, top, scored }`; the gap starts at `top`
+- `pipes`: array of `{ x, top, gap, scored }`; the gap starts at `top` and is `gap` tall
 - `clouds`: array of `{ x, y, w, h, speed }`; every `speed` is distinct
 - `snow`: array of `{ x, y, vy, drift }` for the falling snow, wrapping at the bottom
 - `muted`: boolean, whether sound is off
@@ -117,7 +117,7 @@ A property is a statement that should hold for every valid run of the game. Thes
 7. For any round that ends with `score` above `high`, `high` is saved to `localStorage` (Req 3.5).
 8. For any input in `Over` before the restart delay has elapsed, the state does not change (Req 4.2).
 9. For any two clouds, their speeds differ (Req 5.3).
-10. For any score, the pipe scroll speed is at least the base speed and at most `MAX_SPEED` (Req 6.1).
+10. For any score up to `RAMP_START_SCORE`, speed is `START_SPEED` and gap is `START_GAP`. Above it, speed never decreases and gap never increases as score rises, bounded by `MAX_SPEED` and `MIN_GAP` (Req 6.1).
 11. For any press during the restart delay, at most one restart occurs, and only if it falls within the input buffer window (Req 6.2).
 12. For any time while `muted` is true, no sound plays (Req 6.4).
 13. For any Hit_Circle and Wall rectangle, a hit is reported exactly when the closest point on the rectangle is closer than `r` to the circle center (Req 2.1, 2.2).
@@ -148,7 +148,7 @@ Verification is manual in the browser at `/app/` on port 8081:
 - The Score_Bar shows the score and high score, and the high score survives a page reload (Req 3.4, 3.5).
 - Input on the game over screen is ignored briefly, then starts a new round (Req 4.2, 4.3).
 - The Ghosty sprite wears a Santa hat, the sky darkens to starry dusk as the score rises, snow falls, clouds move at different speeds, and pipes are red and white candy canes with caps (Req 5.1 to 5.4).
-- Pipes scroll faster as the score rises, up to a limit (Req 6.1).
+- The first few pipes are slow with wide gaps. After that, pipes get faster and gaps narrower as the score rises, up to a limit (Req 6.1).
 - A press just before the restart delay ends still restarts the game (Req 6.2).
 - The game over screen shows a festive line, or "New high score!" (Req 6.3).
 - Pressing M silences and restores all sound, and the Score_Bar shows the state (Req 6.4).

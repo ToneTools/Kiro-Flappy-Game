@@ -19,8 +19,11 @@
       TIMESTEP: 1 / 60, MAX_FRAME_TIME: 0.25,
     }),
     pipes: Object.freeze({
-      BASE_SPEED: 156, SPEED_PER_POINT: 4, MAX_SPEED: 260,
-      GAP_SIZE: 170, GAP_MIN_TOP: 70, GAP_MAX_TOP: 430,
+      // Difficulty: easy until RAMP_START_SCORE, then linear to the hardest values at RAMP_END_SCORE
+      RAMP_START_SCORE: 5, RAMP_END_SCORE: 40,
+      START_SPEED: 130, MAX_SPEED: 250,
+      START_GAP: 210, MIN_GAP: 150,
+      GAP_MIN_TOP: 70, GAP_MIN_BOTTOM: 70,
       SPACING: 230, FIRST_SPAWN_OFFSET: 120,
       WIDTH: 56, CAP_HEIGHT: 20, CAP_OVERHANG: 6,
       STRIPE_PERIOD: 28, STRIPE_HEIGHT: 14, OUTLINE_WIDTH: 2,
@@ -113,7 +116,9 @@
   [jumpSnd, hitSnd, scoreSnd, overSnd].forEach(a => { a.volume = AUDIO.SFX_VOLUME; });
   const music = new Audio(AUDIO.MUSIC); music.loop = true; music.volume = AUDIO.MUSIC_VOLUME;
   let muted = false, musicBlocked = false;
-  const speedFor = sc => Math.min(PIPE.MAX_SPEED, PIPE.BASE_SPEED + PIPE.SPEED_PER_POINT * sc);
+  const rampFor = sc => Math.max(0, Math.min(1, (sc - PIPE.RAMP_START_SCORE) / (PIPE.RAMP_END_SCORE - PIPE.RAMP_START_SCORE)));
+  const speedFor = sc => PIPE.START_SPEED + (PIPE.MAX_SPEED - PIPE.START_SPEED) * rampFor(sc);
+  const gapFor = sc => PIPE.START_GAP + (PIPE.MIN_GAP - PIPE.START_GAP) * rampFor(sc);
   const play = a => { if (muted) return; try { a.currentTime = 0; const r = a.play(); if (r) r.catch(() => {}); } catch (e) {} };
 
   let state = 'ready';                        // ready | playing | over
@@ -157,7 +162,8 @@
     state = 'ready';
   }
   function addPipe() {
-    pipes.push({ x: W, top: PIPE.GAP_MIN_TOP + Math.random() * (PIPE.GAP_MAX_TOP - PIPE.GAP_MIN_TOP), scored: false });
+    const gap = gapFor(score), maxTop = FLOOR - gap - PIPE.GAP_MIN_BOTTOM;
+    pipes.push({ x: W, top: PIPE.GAP_MIN_TOP + Math.random() * (maxTop - PIPE.GAP_MIN_TOP), gap, scored: false });
   }
   function flap() {
     if (state === 'over') {
@@ -194,7 +200,7 @@
     return dx * dx + dy * dy < r * r;
   }
   function wallsOf(pipe) {
-    const x = pipe.x - PIPE.CAP_OVERHANG, w = PIPE.WIDTH + PIPE.CAP_OVERHANG * 2, lowY = pipe.top + PIPE.GAP_SIZE;
+    const x = pipe.x - PIPE.CAP_OVERHANG, w = PIPE.WIDTH + PIPE.CAP_OVERHANG * 2, lowY = pipe.top + pipe.gap;
     return [
       { x, y: WORLD.CEILING_Y, w, h: pipe.top - WORLD.CEILING_Y },
       { x, y: lowY, w, h: FLOOR - lowY },
@@ -343,7 +349,7 @@
     clouds.forEach(drawCloud);
     pipes.forEach(p => {
       drawPipe(p.x, 0, p.top, true);
-      drawPipe(p.x, p.top + PIPE.GAP_SIZE, H - p.top - PIPE.GAP_SIZE, false);
+      drawPipe(p.x, p.top + p.gap, H - p.top - p.gap, false);
     });
     ctx.fillStyle = COL.SNOW;
     snow.forEach(f => ctx.fillRect(f.x, f.y, WORLD.SNOW_SIZE, WORLD.SNOW_SIZE));

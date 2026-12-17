@@ -82,7 +82,7 @@ Flappy Kiro is a retro, browser-based endless scroller. The player guides a Chri
 ### Requirement 6: Feel and Controls
 **User Story:** As a player, I want fair, rewarding controls, so that the game stays fun and replayable.
 #### Acceptance Criteria
-1. WHILE a round is in progress, THE Game SHALL gradually increase the Pipe scroll speed as the score rises.
+1. WHILE a round is in progress, THE Game SHALL keep difficulty easy for the first few points, then progressively increase the Pipe scroll speed and decrease the gap size as the score rises, up to fixed limits.
 2. WHEN the player presses flap shortly before a round can start or restart, THE Game SHALL act on that press once it becomes valid.
 3. WHEN the game over screen appears, THE Game SHALL show a festive message based on the score, and a "New high score!" message if the high score was beaten.
 4. WHEN the player presses the M key, THE Game SHALL toggle all sound on or off, and THE Score_Bar SHALL show the sound state.
