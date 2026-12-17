@@ -52,4 +52,7 @@ pip-delete-this-directory.txt
 htmlcov/
 *.egg-info/
 dist/
-build/app/app
+build/
+
+# Local dev symlink used to serve under /app/
+app/app

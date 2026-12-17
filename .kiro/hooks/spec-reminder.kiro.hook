@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Keep the spec in sync",
+  "description": "When app/index.html is saved, check whether the spec still matches the game's behavior.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["app/index.html"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "app/index.html was just saved. Check whether the change alters game behavior described in .kiro/specs/flappy-kiro/requirements.md or design.md. If it does, tell me which requirement or design section is out of date and propose the edit. If the change is only a tuning value, refactor, or bug fix that keeps the spec true, reply with one short line saying no spec update is needed. Do not edit files without asking."
+  }
+}

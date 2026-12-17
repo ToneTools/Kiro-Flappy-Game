@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Check game script syntax",
+  "description": "When app/index.html is saved, check the inline JavaScript for syntax errors.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["app/index.html"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "app/index.html was just saved. Extract the inline <script> contents to a temporary file (for example with python3 and a regex), run `node --check` on it, then delete the temporary file. If there is a syntax error, report the line and message and fix it. If it passes, reply with one short line saying so. Do not change anything else."
+  }
+}
