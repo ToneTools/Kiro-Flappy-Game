@@ -85,6 +85,23 @@
         "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
         "timestamp": 1797516913121
       }
+    ],
+    "20. Allow toggling blizzard while playing": [
+      {
+        "executionId": "978fd440-01b6-434e-8a12-2180708354f3",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797517113820
+      },
+      {
+        "executionId": "978fd440-01b6-434e-8a12-2180708354f3",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797517117927
+      },
+      {
+        "executionId": "978fd440-01b6-434e-8a12-2180708354f3",
+        "chatSessionId": "sess_e6005414-93f0-42c1-8690-4ee28e2a5ae7",
+        "timestamp": 1797517132324
+      }
     ]
   }
 }

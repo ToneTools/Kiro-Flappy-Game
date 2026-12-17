@@ -510,7 +510,7 @@
   window.addEventListener('keydown', e => {
     if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); if (!e.repeat) flap(); }
     else if (e.code === 'KeyB' && !e.repeat) {
-      if (state === 'ready') { blizzard = !blizzard; makeSnow(); }
+      if (state === 'ready' || state === 'playing') { blizzard = !blizzard; makeSnow(); }
     }
     else if (e.code === 'KeyM' && !e.repeat) {
       muted = !muted;

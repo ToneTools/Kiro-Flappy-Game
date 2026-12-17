@@ -100,7 +100,7 @@ Flappy Kiro is a retro, browser-based endless scroller. The player guides a Chri
 ### Requirement 8: Blizzard Mode
 **User Story:** As a player, I want a harder blizzard mode, so that I can challenge myself with reduced visibility.
 #### Acceptance Criteria
-1. WHEN the player presses the B key on the start screen, THE Game SHALL toggle Blizzard mode, and THE Game SHALL show the mode state on the start screen and in the Score_Bar.
+1. WHEN the player presses the B key on the start screen or while a round is in progress, THE Game SHALL toggle Blizzard mode, and THE Game SHALL show the mode state on the start screen and in the Score_Bar.
 2. WHILE Blizzard mode is on and a round is in progress, THE Game SHALL draw heavy, wind-blown snow and a pulsing whiteout that partly hides the Pipes.
 3. WHILE Blizzard mode is on, THE Game SHALL keep Pipe positions, gaps, and collisions the same as in normal mode.
 

@@ -136,6 +136,12 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
   - Confirm no syntax errors and the game still loads at `/app/` on port 8081
   - _Requirements: 10.1, 10.2, 10.3, 6.5_
 
+- [x] 20. Allow toggling blizzard while playing
+  - Let the B key toggle `blizzard` in `Playing` as well as `Ready`, rebuilding the snow array on each toggle
+  - Keep the Score_Bar state text current; physics, pipes, and collisions stay unchanged
+  - Confirm no syntax errors and the game still loads at `/app/` on port 8081
+  - _Requirements: 8.1, 8.2, 8.3_
+
 ## Notes
 - All game code lives in `app/index.html`, so tasks run sequentially.
 - Tuning values are chosen during implementation.
@@ -160,7 +166,8 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
     { "id": 14, "tasks": ["16"] },
     { "id": 15, "tasks": ["17"] },
     { "id": 16, "tasks": ["18"] },
-    { "id": 17, "tasks": ["19"] }
+    { "id": 17, "tasks": ["19"] },
+    { "id": 18, "tasks": ["20"] }
   ]
 }
 ```
