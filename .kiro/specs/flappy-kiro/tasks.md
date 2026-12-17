@@ -42,7 +42,7 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
   - _Requirements: 2.1, 2.2, 2.3, 2.5, 2.6, 2.7, 3.5, 4.5_
 
 - [x] 6. Implement rendering
-  - Draw the sky, snowy Christmas-themed clouds, green capped pixel-style Pipes, the trail particles, the Ghosty sprite, and the "+1" pop-ups
+  - Draw the sky, snowy Christmas-themed clouds, capped pixel-style Pipes, the trail particles, the Ghosty sprite, and the "+1" pop-ups
   - Offset the play area by a small fading random amount while the shake is active
   - Draw the Score_Bar below the play area with the current score and high score, highlighted during the flash
   - Draw the start screen instructions and the game over message
@@ -70,16 +70,14 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
 - [x] 10. Verify audio and the final game
   - Check the music files and the server responses, and re-check the syntax
   - State clearly what could not be verified without a browser
-- [x] 11. Checkpoint - Ensure all tests pass
-  - `tests/` does not exist, so there is nothing to run. Marked done.
-- [x] 12. Move all tuning values into a central `CONFIG` object
+- [x] 11. Move all tuning values into a central `CONFIG` object
   - In `app/index.html`, replace the scattered named constants and literal values with one `CONFIG` object at the top of the script, grouped as in the design (`physics`, `pipes`, `ghost`, `timing`, `world`, `audio`, `storage`, `colors`, `text`)
   - Freeze `CONFIG` and its nested groups with `Object.freeze`
   - Update every use in the loop, physics, pipes, rendering, audio, storage, and text to read from `CONFIG`, keeping current values so behavior and look do not change
   - Confirm no tuning literals remain outside `CONFIG`, the script has no syntax errors, and the game still loads at `/app/` on port 8081
   - _Requirements: 1.1, 1.2, 1.6, 1.9, 6.1, 6.2_
 
-- [x] 13. Replace the collision test with circle-vs-rectangle detection
+- [x] 12. Replace the collision test with circle-vs-rectangle detection
   - In `app/index.html`, add `HITBOX_RADIUS` to `CONFIG.ghost` and remove `HITBOX_INSET` once unused
   - Add pure helper functions: `clamp`, `circleHitsRect(cx, cy, r, rect)` using closest-point squared distance, and `wallsOf(pipe)` returning the upper and lower Wall rectangles including caps and overhang
   - Compute the Hit_Circle from the sprite center, skip Pipes farther than `r` horizontally, and call `die()` when any Wall overlaps
@@ -89,13 +87,13 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
   - Confirm no syntax errors and the game still loads at `/app/` on port 8081
   - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7_
 
-- [x] 14. Redraw clouds as clusters of round puffs
+- [x] 13. Redraw clouds as clusters of round puffs
   - Draw each cloud as overlapping circles on a flat base with a shaded underside and a white snow highlight, using opaque fills so overlaps do not darken
   - Remove the ornament squares and their `CONFIG` entries; keep cloud size, speed, and wrapping unchanged
   - Keep puff positions and radii in `CONFIG.world.CLOUD_PUFFS`
   - _Requirements: 5.2, 5.3_
 
-- [x] 15. Ease the start and ramp difficulty gradually
+- [x] 14. Ease the start and ramp difficulty gradually
   - Replace the linear speed increase with a ramp: easy start speed and wide gap until `RAMP_START_SCORE`, then linear to `MAX_SPEED` and `MIN_GAP` at `RAMP_END_SCORE`
   - Store the gap on each pipe when it spawns, and use it for collision and drawing
   - Keep the gap position inside the play area for any gap size
@@ -117,10 +115,10 @@ Build the game as a single file, `app/index.html`, with inline CSS and JavaScrip
     { "id": 6, "tasks": ["8"] },
     { "id": 7, "tasks": ["9"] },
     { "id": 8, "tasks": ["10"] },
-    { "id": 9, "tasks": ["12"] },
-    { "id": 10, "tasks": ["13"] },
-    { "id": 11, "tasks": ["14"] },
-    { "id": 12, "tasks": ["15"] }
+    { "id": 9, "tasks": ["11"] },
+    { "id": 10, "tasks": ["12"] },
+    { "id": 11, "tasks": ["13"] },
+    { "id": 12, "tasks": ["14"] }
   ]
 }
 ```
